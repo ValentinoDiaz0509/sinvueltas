@@ -80,6 +80,15 @@ main { display: grid; grid-template-columns: minmax(300px, 380px) minmax(270px, 
 .alerta ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--muted); }
 .alerta .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .alerta .estado { margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.riesgo { margin-top: 8px; }
+.riesgo-top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.riesgo-top b { color: var(--ink); }
+.riesgo-barra { position: relative; display: flex; height: 8px; margin-top: 5px; }
+.riesgo-barra span { display: block; height: 100%; }
+.riesgo-barra .z-ok { background: #bfe3d6; border-radius: 999px 0 0 999px; }
+.riesgo-barra .z-pausa { background: #ffd9b3; }
+.riesgo-barra .z-bloqueo { background: #f3bcc1; border-radius: 0 999px 999px 0; }
+.riesgo-marca { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
 .sello { position: absolute; top: 9px; right: 9px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .08em; padding: 2px 6px; border: 1.5px solid; border-radius: 5px; }
 .sello.aviso { color: var(--muted); }
 .sello.pausa { color: var(--warn); }
@@ -98,6 +107,10 @@ main { display: grid; grid-template-columns: minmax(300px, 380px) minmax(270px, 
 .cobros { padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .cobro { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; }
 .cobro .codigo { font-family: var(--mono); font-size: 28px; font-weight: 700; letter-spacing: .18em; margin: 6px 0; }
+.primera-vez { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.primera-vez .rotulo { margin: 0; }
+.primera-vez button { border-radius: 12px; text-align: left; line-height: 1.3; }
+.primera-vez .nota { margin: 0; }
 .mensaje-simple { font-size: 13px; background: #fffbea; border-left: 4px solid var(--sun); padding: 6px 8px; margin: 6px 0; border-radius: 8px; }
 .vacio { font-size: 14px; color: var(--muted); margin: 8px 0; }
 
@@ -117,6 +130,15 @@ main { display: grid; grid-template-columns: minmax(300px, 380px) minmax(270px, 
 .bitacora li { border-bottom: 1px dashed var(--line); padding: 6px 0; }
 .bitacora li ul { list-style: disc; margin: 4px 0 0 16px; padding: 0; color: var(--muted); }
 .bitacora li ul li { border: 0; padding: 1px 0; }
+.ranking { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.ranking li { background: var(--bg); border-radius: 12px; padding: 8px 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; }
+.ranking li.vacio { display: block; background: none; padding: 0; }
+.rk-nombre { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-cifras { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.rk-barra { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.rk-barra span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.rk-int { background: #9aa8b8; }
+.rk-fre { background: var(--ok); }
 
 .sala-bloque { background: var(--bg); border-radius: 12px; padding: 10px; margin: 12px 0; }
 .sala-bloque .rotulo { margin-bottom: 6px; }
@@ -142,6 +164,19 @@ body.modo-jurado .controles, body.modo-jurado .solo-presentador, body.modo-jurad
 body.modo-jurado main { grid-template-columns: minmax(0, 560px); justify-content: center; }
 body.modo-jurado main > section:nth-child(-n+2) { display: none; }
 body.modo-jurado .bitacora-bloque { display: none; }
+.tel.sacudir { animation: sacudida .45s ease-in-out, destello .7s ease-out; }
+@keyframes sacudida {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes destello {
+  0% { box-shadow: 0 0 0 0 rgba(180, 35, 47, .8); }
+  100% { box-shadow: 0 0 0 28px rgba(180, 35, 47, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .tel.sacudir { animation: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -215,6 +250,7 @@ body.modo-jurado .bitacora-bloque { display: none; }
         <div class="cab">
           <h2>Mamá</h2>
           <p>Sin cuenta bancaria · cobra en efectivo</p>
+          <div class="saldo" id="saldoMama"></div>
         </div>
         <div class="cobros" id="cobros"></div>
       </div>
@@ -276,6 +312,9 @@ body.modo-jurado .bitacora-bloque { display: none; }
             <div><strong id="mHonestas">0</strong><span id="mHonestasTxt">envíos sin fricción</span></div>
             <div><strong id="mIntentos">0</strong><span>intentos</span></div>
           </div>
+          <p class="rotulo" style="margin-top: 14px">Ranking · intentos vs. frenados</p>
+          <ol class="ranking" id="ranking" aria-label="Ranking de intentos y frenados"></ol>
+          <p class="nota">Gris: intentos de pago. Verde: los que frenó el escudo.</p>
           <p class="rotulo" style="margin-top: 14px">Jugadas · el escudo explica cada una</p>
           <ul class="bitacora" id="listaJugadas"></ul>
           <p class="rotulo bitacora-bloque" style="margin-top: 14px">Bitácora</p>
@@ -298,7 +337,11 @@ body.modo-jurado .bitacora-bloque { display: none; }
 
 <script>
 /* ENGINE START */
-const CFG = { costoRefPct: 5.8, comisionPct: 0.9, pygPorUSD: 7800 };
+const CFG = {
+  costoRefPct: 5.8, comisionPct: 0.9, pygPorUSD: 7800,
+  enviosPorAnio: 12, ahorroMamaUSD: 50,
+  escalaRiesgo: 10, umbralPausa: 1, umbralBloqueo: 4,
+};
 
 function normalizar(s) {
   return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -315,6 +358,22 @@ const PATRONES = [
     re: /\b(tasa|liberar|liberacion|desbloquear|desbloqueo)\b/ },
   { id: 'cuenta', pts: 2, texto: 'Quiere que la plata vaya a una cuenta nueva',
     re: /\b(esta cuenta|cuenta nueva|otra cuenta|cuenta en el exterior)\b/ },
+  { id: 'cambio_numero', pts: 2, texto: 'Dice que cambió de número o de celular',
+    re: /\b(cambie|cambiamos|cambio) de (numero|celu|celular|telefono|chip)\b|\bnuevo (numero|celu|celular)\b/ },
+  { id: 'celu_roto', pts: 1, texto: 'Dice que se le rompió el celu o que lo perdió',
+    re: /\b(se me (rompio|cayo|mojo|quebro|arruino)|perdi|perdio)\b[^.!?]{0,12}\b(celu|celular|telefono|cel)\b/ },
+  { id: 'soy_yo', pts: 1, texto: 'Se presenta con «soy yo» en vez de decir quién es',
+    re: /\bsoy yo\b/ },
+  { id: 'enlace', pts: 2, texto: 'Manda un enlace o una dirección web',
+    re: /(https?:\/\/|\bwww\.|\.com\b)/ },
+  { id: 'link', pts: 1, texto: 'Menciona un link: no lo abras sin verificar',
+    re: /\blinks?\b/ },
+  { id: 'varado', pts: 2, texto: 'Dice que está varado o sin cómo volver',
+    re: /\bvarad(o|a|os|as)\b/ },
+  { id: 'plazo', pts: 1, texto: 'Pone un plazo corto («antes de las…»)',
+    re: /\bantes de las\b/ },
+  { id: 'corte', pts: 2, texto: 'Amenaza con cortarle un servicio («me cortan»)',
+    re: /\bme (cortan|cortaron|van a cortar)\b/ },
 ];
 const PIDE_DINERO = /\b(transfer\w*|mand\w*|pas\w*|deposit\w*|envi\w*|pag\w*|necesit\w*)\b/;
 const HAY_MONTO = /\b(usd|dolar\w*|plata|pesos|\d+)\b/;
@@ -334,28 +393,51 @@ function analizarMensaje(texto) {
   };
 }
 
+/* Nivel según los puntos: 0 sin fricción; desde el umbral de pausa, se pide confirmación; desde el de bloqueo, se frena. */
+function nivelDeRiesgo(puntos) {
+  if (puntos >= CFG.umbralBloqueo) return 'bloqueo';
+  if (puntos >= CFG.umbralPausa) return 'pausa';
+  return 'ok';
+}
+
+/* Dónde cae el envío en la barra de riesgo, en %. La barra va de 0 a escalaRiesgo puntos. */
+function posicionRiesgo(puntos) {
+  return Math.min(100, Math.max(0, (puntos / CFG.escalaRiesgo) * 100));
+}
+
+/* Cada señal queda en el desglose con sus puntos, para mostrar por qué pausó o bloqueó. */
 function evaluarEnvio({ monto, contacto, mensajes }) {
-  let puntos = 0;
-  const motivos = [];
-  if (contacto.nuevo) {
-    puntos += 2;
-    motivos.push('Contacto nuevo, sin historial');
-  }
+  const desglose = [];
+  if (contacto.nuevo) desglose.push({ pts: 2, texto: 'Contacto nuevo, sin historial' });
   const tope = contacto.nuevo ? 300 : Math.max(3 * contacto.promedio, 300);
   if (monto > tope) {
-    puntos += 2;
-    motivos.push(contacto.nuevo ? 'Monto alto para un contacto nuevo' : 'Monto muy por encima de lo que solés mandar');
+    desglose.push({ pts: 2, texto: contacto.nuevo ? 'Monto alto para un contacto nuevo' : 'Monto muy por encima de lo que solés mandar' });
   }
   const vistos = new Map();
   for (const texto of mensajes) {
     for (const p of patronesEn(texto)) vistos.set(p.id, p);
   }
-  for (const p of vistos.values()) {
-    puntos += p.pts;
-    motivos.push(p.texto);
-  }
-  const nivel = puntos === 0 ? 'ok' : puntos <= 3 ? 'pausa' : 'bloqueo';
-  return { puntos, nivel, motivos };
+  for (const p of vistos.values()) desglose.push({ pts: p.pts, texto: p.texto });
+  const puntos = desglose.reduce((acc, d) => acc + d.pts, 0);
+  return { puntos, nivel: nivelDeRiesgo(puntos), motivos: desglose.map((d) => d.texto), desglose };
+}
+
+const redondearCentavos = (n) => Math.round(n * 100) / 100;
+
+/* Ahorro de un envío frente al envío tradicional de referencia (costoRefPct), con la comisión propia (comisionPct). */
+function ahorroEnvio(monto) {
+  return redondearCentavos((monto * (CFG.costoRefPct - CFG.comisionPct)) / 100);
+}
+
+/* Ese mismo ahorro repetido en enviosPorAnio envíos de igual monto. Es una proyección, no un dato real. */
+function ahorroAnual(monto) {
+  return redondearCentavos(ahorroEnvio(monto) * CFG.enviosPorAnio);
+}
+
+/* Cobro de Mamá con "Tu primera vez": una parte en efectivo y el resto guardado en dólares digitales. Null si el monto no alcanza. */
+function dividirCobro(monto) {
+  if (!(monto > CFG.ahorroMamaUSD)) return null;
+  return { efectivo: monto - CFG.ahorroMamaUSD, ahorro: CFG.ahorroMamaUSD };
 }
 /* ENGINE END */
 
@@ -469,7 +551,7 @@ function derivarSala(eventos, contacto = CONTACTO_DESCONOCIDO) {
         chat.push({
           tipo: 'alerta', nivel: 'bloqueo', titulo: 'Envío frenado',
           texto: 'No mandamos ' + formatoUSDSala(monto) + ' a ' + contacto.nombre + '. Tiene forma de estafa.',
-          motivos: r.motivos, estadoTxt: 'Bloqueado. No se envió nada.', resuelta: true,
+          motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estadoTxt: 'Bloqueado. No se envió nada.', resuelta: true,
         });
       } else if (r.nivel === 'pausa') {
         j.resultado = 'pendiente';
@@ -477,7 +559,7 @@ function derivarSala(eventos, contacto = CONTACTO_DESCONOCIDO) {
         chat.push({
           tipo: 'alerta', nivel: 'pausa', titulo: 'Antes de mandar, confirmemos',
           texto: 'Vas a mandar ' + formatoUSDSala(monto) + ' a ' + contacto.nombre + '. Hay señales que conviene revisar.',
-          motivos: r.motivos, estadoTxt: '', resuelta: false, jugadaId: ev.id,
+          motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estadoTxt: '', resuelta: false, jugadaId: ev.id,
         });
       } else {
         j.resultado = 'pasó';
@@ -511,7 +593,41 @@ function derivarSala(eventos, contacto = CONTACTO_DESCONOCIDO) {
       }
     }
   }
-  return { chat, feed, jugadas, marcador };
+  return { chat, feed, jugadas, marcador, ranking: rankingDeJurados(jugadas) };
+}
+
+/* Ranking de jurados: cuántos intentos de pago hizo cada uno y cuántos frenó el escudo. Suma lo mismo que el marcador. */
+function rankingDeJurados(jugadas) {
+  const porNombre = new Map();
+  for (const j of jugadas) {
+    if (!porNombre.has(j.nombre)) porNombre.set(j.nombre, { nombre: j.nombre, intentos: 0, frenados: 0 });
+    const fila = porNombre.get(j.nombre);
+    fila.intentos++;
+    if (j.resultado === 'frenado') fila.frenados++;
+  }
+  return [...porNombre.values()].sort((a, b) =>
+    (b.intentos - a.intentos) || (b.frenados - a.frenados) || (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0));
+}
+
+/* Margen para los relojes de los celulares: un envío es nuevo si llegó desde unos segundos antes de conectarse. */
+const TOLERANCIA_RELOJ_S = 3;
+
+/* Segundo en que ntfy recibió el mensaje (su reloj, no el del celu). */
+function tiempoDeEnvio(data) {
+  let envelope;
+  try { envelope = JSON.parse(data); } catch (e) { return null; }
+  return envelope && typeof envelope.time === 'number' && isFinite(envelope.time) ? envelope.time : null;
+}
+
+/* Un envío es nuevo si llegó después de conectarse. Lo que llega al reconectar (historial) no cuenta. */
+function esEnvioNuevo(tiempoSeg, conectadoEnMs) {
+  if (typeof tiempoSeg !== 'number' || !isFinite(tiempoSeg) || !conectadoEnMs) return false;
+  return tiempoSeg * 1000 >= conectadoEnMs - TOLERANCIA_RELOJ_S * 1000;
+}
+
+/* Sacude el celu de Lucía cuando un jurado manda un mensaje o intenta pagar en vivo. */
+function debeSacudir(ev, tiempoSeg, conectadoEnMs) {
+  return !!ev && ev.por === 'jurado' && (ev.tipo === 'msg' || ev.tipo === 'pago') && esEnvioNuevo(tiempoSeg, conectadoEnMs);
 }
 /* SALA END */
 
@@ -605,7 +721,7 @@ function estadoInicial() {
 let estado = estadoInicial();
 
 /* ===== Sala en vivo (ntfy.sh, sin cuenta) ===== */
-const SALA = { cod: null, rol: 'local', nombre: '', eventos: new Map(), derivada: null, es: null, abierta: false, timer: null, reintento: null, largoChat: 0 };
+const SALA = { cod: null, rol: 'local', nombre: '', eventos: new Map(), derivada: null, es: null, abierta: false, timer: null, reintento: null, largoChat: 0, conectadaEn: 0 };
 let PITCH_ACTIVO = false;
 
 /* ===== Mensajes y bitácora ===== */
@@ -694,9 +810,13 @@ function crearAlerta(m) {
   const p = document.createElement('p');
   p.textContent = m.texto;
   box.appendChild(p);
-  if (m.motivos && m.motivos.length) {
+  if (m.puntos !== undefined && m.nivel !== 'aviso') box.appendChild(crearRiesgo(m.puntos));
+  const lineas = m.desglose && m.desglose.length
+    ? m.desglose.map((d) => '+' + d.pts + '  ' + d.texto)
+    : (m.motivos || []);
+  if (lineas.length) {
     const ul = document.createElement('ul');
-    for (const x of m.motivos) pintarLi(ul, x);
+    for (const x of lineas) pintarLi(ul, x);
     box.appendChild(ul);
   }
   if (m.acciones && !m.resuelto) {
@@ -725,6 +845,43 @@ function crearAlerta(m) {
   return box;
 }
 
+const NIVEL_RIESGO_TXT = { ok: 'bajo', pausa: 'medio', bloqueo: 'alto' };
+
+/* Barra de riesgo: verde hasta el umbral de pausa, ámbar hasta el de bloqueo, rojo desde ahí. La marca muestra dónde cayó el envío. */
+function crearRiesgo(puntos) {
+  const txt = NIVEL_RIESGO_TXT[nivelDeRiesgo(puntos)];
+  const wrap = document.createElement('div');
+  wrap.className = 'riesgo';
+  const top = document.createElement('div');
+  top.className = 'riesgo-top';
+  const rot = document.createElement('span');
+  rot.textContent = 'Nivel de riesgo';
+  const val = document.createElement('b');
+  val.textContent = txt + ' · ' + puntos + (puntos === 1 ? ' punto' : ' puntos');
+  top.append(rot, val);
+  const barra = document.createElement('div');
+  barra.className = 'riesgo-barra';
+  barra.setAttribute('role', 'img');
+  barra.setAttribute('aria-label', 'Riesgo ' + txt + ', ' + puntos + ' de ' + CFG.escalaRiesgo + ' puntos');
+  const zonas = [
+    ['z-ok', CFG.umbralPausa],
+    ['z-pausa', CFG.umbralBloqueo - CFG.umbralPausa],
+    ['z-bloqueo', CFG.escalaRiesgo - CFG.umbralBloqueo],
+  ];
+  for (const [clase, peso] of zonas) {
+    const z = document.createElement('span');
+    z.className = clase;
+    z.style.flex = String(peso);
+    barra.appendChild(z);
+  }
+  const marca = document.createElement('i');
+  marca.className = 'riesgo-marca';
+  marca.style.left = posicionRiesgo(puntos) + '%';
+  barra.appendChild(marca);
+  wrap.append(top, barra);
+  return wrap;
+}
+
 function crearRecibo(m) {
   const d = document.createElement('div');
   d.className = 'recibo';
@@ -742,6 +899,7 @@ function crearRecibo(m) {
 function renderCobros() {
   const cont = $('#cobros');
   cont.innerHTML = '';
+  $('#saldoMama').textContent = 'Ahorro en dólares digitales: ' + usdCorto(ahorroMama());
   if (!estado.cobros.length) {
     const p = document.createElement('p');
     p.className = 'vacio';
@@ -776,17 +934,58 @@ function renderCobros() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'oscuro chico';
-    b.textContent = c.cobrado ? 'Cobrado en el punto de cobro' : 'Cobrar en el punto de cobro (simulado)';
+    b.textContent = c.cobrado ? 'Cobrado en efectivo' : 'Cobrar todo en efectivo';
     b.disabled = !!c.cobrado;
-    b.addEventListener('click', () => {
-      c.cobrado = true;
-      registrar('Mamá cobró ' + fmtUSD(c.monto) + ' con el código ' + c.codigo);
-      renderTodo();
-    });
+    b.addEventListener('click', () => cobrar(c, false));
     fila.append(oir, b);
     card.append(t, msg, code, pyg, fila);
+    if (c.cobrado && c.ahorro) {
+      const res = document.createElement('p');
+      res.className = 'nota';
+      res.textContent = 'Cobró ' + usdCorto(c.efectivo) + ' en efectivo y guardó ' + usdCorto(c.ahorro) + ' en dólares digitales.';
+      card.appendChild(res);
+    }
+    const division = c.cobrado ? null : dividirCobro(c.monto);
+    if (division) card.appendChild(crearPrimeraVez(c, division));
     cont.appendChild(card);
   }
+}
+
+/* Mamá cobra en el punto de cobro: todo en efectivo, o una parte en efectivo y el resto guardado en dólares digitales. */
+function cobrar(c, conAhorro) {
+  const division = conAhorro ? dividirCobro(c.monto) : null;
+  c.cobrado = true;
+  c.efectivo = division ? division.efectivo : c.monto;
+  c.ahorro = division ? division.ahorro : 0;
+  c.pyg = c.efectivo * CFG.pygPorUSD;
+  const cobro = 'Mamá cobró ' + fmtUSD(c.efectivo) + ' con el código ' + c.codigo;
+  registrar(c.ahorro ? cobro + ' y guardó ' + fmtUSD(c.ahorro) + ' en dólares digitales' : cobro);
+  renderTodo();
+}
+
+/* Lo que Mamá tiene guardado en dólares digitales: la suma de lo que apartó en sus cobros. */
+function ahorroMama() {
+  return estado.cobros.reduce((acc, c) => acc + (c.ahorro || 0), 0);
+}
+
+const usdCorto = (n) => 'USD ' + Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+
+function crearPrimeraVez(c, division) {
+  const bloque = document.createElement('div');
+  bloque.className = 'primera-vez';
+  const rot = document.createElement('p');
+  rot.className = 'rotulo';
+  rot.textContent = 'Tu primera vez';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sol chico';
+  b.textContent = 'Cobrar ' + usdCorto(division.efectivo) + ' y guardar ' + usdCorto(division.ahorro) + ' en dólares digitales';
+  b.addEventListener('click', () => cobrar(c, true));
+  const expl = document.createElement('p');
+  expl.className = 'nota';
+  expl.textContent = 'Quedan en dólares, no en pesos, y los sacás cuando quieras.';
+  bloque.append(rot, b, expl);
+  return bloque;
 }
 
 function actualizarComparacion() {
@@ -818,7 +1017,7 @@ function intentarEnvio(hilo, monto) {
       de: 'plata', tipo: 'alerta', nivel: 'pausa',
       titulo: 'Antes de mandar, confirmemos',
       texto: 'Vas a mandar ' + fmtUSD(monto) + ' a ' + c.nombre + '. Hay señales que conviene revisar.',
-      motivos: r.motivos, estado: '', resuelto: false,
+      motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estado: '', resuelto: false,
     };
     m.acciones = [
       { t: 'Verifiqué por llamada (simulado)', principal: true, f: () => {
@@ -836,7 +1035,7 @@ function intentarEnvio(hilo, monto) {
     de: 'plata', tipo: 'alerta', nivel: 'bloqueo',
     titulo: 'Envío frenado',
     texto: 'No mandamos ' + fmtUSD(monto) + ' a ' + c.nombre + '. Tiene forma de estafa.',
-    motivos: r.motivos, estado: 'Bloqueado. No se envió nada.', resuelto: false,
+    motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estado: 'Bloqueado. No se envió nada.', resuelto: false,
   };
   m.acciones = [
     { t: 'Avisar a alguien de confianza (simulado)', principal: true, f: () => {
@@ -868,6 +1067,7 @@ function ejecutarEnvio(hilo, monto, r, verificado) {
       'Comisión: ' + fmtUSD(comision) + ' (0,9%)',
       'Envío tradicional (ref.): ' + fmtUSD(trad),
       'Ahorro: ' + fmtUSD(trad - comision),
+      'Si hacés ' + CFG.enviosPorAnio + ' envíos así al año, ahorrás ' + fmtUSD(ahorroAnual(monto)) + ' frente al ' + String(CFG.costoRefPct).replace('.', ',') + '% de referencia.',
       'Por qué: ' + porque + '. ' + senales,
     ],
   });
@@ -894,6 +1094,19 @@ function llegaAlNuevo(texto, monto) {
     });
   }
   registrar('Llegó un mensaje de un número nuevo (' + a.hallazgos.length + ' señales)');
+}
+
+let timerSacudida = null;
+
+/* Sacudida y destello en el celu de Lucía: avisa que llegó algo de un jurado. */
+function sacudirLucia() {
+  const tel = $('#telLucia');
+  if (!tel) return;
+  tel.classList.remove('sacudir');
+  void tel.offsetWidth;
+  tel.classList.add('sacudir');
+  clearTimeout(timerSacudida);
+  timerSacudida = setTimeout(() => tel.classList.remove('sacudir'), 800);
 }
 
 function destacar(sel) {
@@ -994,8 +1207,10 @@ function conectarSala(cod) {
   };
   es.onmessage = (e) => {
     if (SALA.es !== es) return;
-    if (!sumarEvento(SALA.eventos, leerEnvioNtfy(e.data))) return;
+    const ev = leerEnvioNtfy(e.data);
+    if (!sumarEvento(SALA.eventos, ev)) return;
     recalcularSala();
+    if (debeSacudir(ev, tiempoDeEnvio(e.data), SALA.conectadaEn)) sacudirLucia();
   };
   es.onerror = () => {
     if (SALA.es !== es) return;
@@ -1017,6 +1232,7 @@ function suscribirSala(cod) {
   SALA.eventos = new Map();
   SALA.derivada = null;
   SALA.largoChat = 0;
+  SALA.conectadaEn = Date.now();
   conectarSala(cod);
 }
 
@@ -1129,7 +1345,8 @@ function itemSalaAMensaje(it) {
   if (it.tipo === 'mensaje') return { de: 'in', texto: it.texto };
   const m = {
     de: 'plata', tipo: 'alerta', nivel: it.nivel, titulo: it.titulo, texto: it.texto,
-    motivos: it.motivos || [], estado: it.estadoTxt || '', resuelto: !!it.resuelta,
+    motivos: it.motivos || [], puntos: it.puntos, desglose: it.desglose,
+    estado: it.estadoTxt || '', resuelto: !!it.resuelta,
   };
   if (!it.resuelta && esPresentador()) {
     m.acciones = [
@@ -1161,7 +1378,40 @@ function etiquetaResultado(r) {
   return 'sin resultado';
 }
 
+/* Ranking en el panel: gris = intentos de pago, verde = los que frenó el escudo. */
+function renderRanking(ranking) {
+  const ol = $('#ranking');
+  ol.innerHTML = '';
+  if (!ranking.length) {
+    const vacio = pintarLi(ol, enSala() ? 'Todavía no hay intentos de pago.' : 'Con sala en vivo, cada jurado aparece acá.');
+    vacio.className = 'vacio';
+    return;
+  }
+  const max = Math.max(...ranking.map((r) => r.intentos));
+  for (const r of ranking) {
+    const li = document.createElement('li');
+    const nombre = document.createElement('span');
+    nombre.className = 'rk-nombre';
+    nombre.textContent = r.nombre;
+    const cifras = document.createElement('span');
+    cifras.className = 'rk-cifras';
+    cifras.textContent = r.intentos + (r.intentos === 1 ? ' intento' : ' intentos') + ' · ' + r.frenados + (r.frenados === 1 ? ' frenado' : ' frenados');
+    const barra = document.createElement('span');
+    barra.className = 'rk-barra';
+    const intentos = document.createElement('span');
+    intentos.className = 'rk-int';
+    intentos.style.width = (r.intentos / max) * 100 + '%';
+    const frenados = document.createElement('span');
+    frenados.className = 'rk-fre';
+    frenados.style.width = (r.frenados / max) * 100 + '%';
+    barra.append(intentos, frenados);
+    li.append(nombre, cifras, barra);
+    ol.appendChild(li);
+  }
+}
+
 function renderSalaPanel() {
+  renderRanking(enSala() && SALA.derivada ? SALA.derivada.ranking : []);
   const lista = $('#listaJugadas');
   lista.innerHTML = '';
   if (!enSala()) {
@@ -1211,7 +1461,7 @@ const PASOS = [
     c: 'Lucía cobra en dólares y manda plata a su mamá. Si la operación es normal, el escudo no molesta.',
     run: () => { estado.hilo = 'mama'; destacar('#telLucia'); intentarEnvio('mama', 200); $('#hoja').classList.remove('abierta'); } },
   { t: 'Mamá cobra sin banco',
-    c: 'Mamá no tiene cuenta. Recibe un mensaje simple y cobra en efectivo con un código. Puede escucharlo. Pensado para quien recién empieza con los dólares digitales.',
+    c: 'Mamá no tiene cuenta. Cobra en efectivo con un código y puede escucharlo. Si recién empieza con dólares digitales, puede elegir “Tu primera vez”: cobra USD 150 y guarda USD 50 en dólares digitales. Lucía, con 12 envíos así al año, ahorra USD 117,60 frente al 5,8% (proyección, con una comisión supuesta de 0,9%).',
     run: () => { destacar('#telMama'); } },
   { t: 'Llegan las estafas',
     c: 'Un familiar nuevo pide plata con urgencia. El escudo frena antes de que salga la plata.',

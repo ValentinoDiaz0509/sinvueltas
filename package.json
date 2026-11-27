@@ -1,0 +1,12 @@
+{
+  "name": "sinvueltas",
+  "version": "4.0.0",
+  "private": true,
+  "description": "SinVueltas: prototipo de un solo archivo (index.html) para el reto Plata sin fronteras de Belo.",
+  "scripts": {
+    "test": "node tests/test-motor.js index.html && node tests/test-dos-dispositivos.js index.html"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

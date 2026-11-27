@@ -40,6 +40,7 @@ La sala usa [ntfy.sh](https://ntfy.sh), un servicio público de mensajes. No hay
 1. El presentador abre el link y toca **Crear sala**. Aparecen el QR y un código de 4 letras.
 2. El jurado escanea el QR (o abre `…/sinvueltas/?sala=CODIGO`), pone un nombre o apodo y juega.
 3. Cada jugada aparece en la pantalla del presentador en pocos segundos. Lucía resuelve las pausas con **Verificar por llamada** o **Cancelar**.
+4. Cada mensaje o intento de pago de un jurado hace sacudir el celu de Lucía y suma al **ranking** de intentos contra frenados.
 
 **Cómo funciona:** cada sala es un tema de ntfy llamado `sinvueltas-30x-<código>`. Los eventos (mensajes, intentos de pago y decisiones) se publican con `fetch` (POST) y se leen con `EventSource` (SSE), pidiendo `since=all` para recibir también lo que ya se había mandado. Todas las pantallas aplican la misma función `derivarSala` a los mismos eventos, así llegan al mismo estado. Lo que llega y no cumple el formato se descarta.
 
@@ -53,9 +54,10 @@ La sala usa [ntfy.sh](https://ntfy.sh), un servicio público de mensajes. No hay
 ## Antes del pitch
 
 1. Abrí el link en el celu del presentador, tocá **Crear sala** y dejá el QR visible.
-2. Escaneá el QR con otro celu, poné un apodo y mandá una estafa: tiene que aparecer en el presentador en pocos segundos.
+2. Escaneá el QR con otro celu, poné un apodo y mandá una estafa: tiene que aparecer en el presentador en pocos segundos y sacudir el celu de Lucía.
 3. Probá una pausa antes de mandar cualquier mensaje: un pago a un contacto nuevo con el chat limpio. Si antes llegó un mensaje de estafa, el escudo ya tiene señales y el pago se frena. Resolvé la pausa con **Verificar** o **Cancelar**.
 4. Cortá el Wi-Fi un momento: la sala tiene que avisar y reconectarse sola.
+5. Mandá USD 200 a Mamá y elegí **Tu primera vez**: su saldo de ahorro en dólares digitales tiene que pasar a USD 50.
 
 ## Reglas del escudo
 
@@ -70,10 +72,26 @@ Cada envío suma puntos. Los mensajes del hilo se revisan con patrones, y cada p
 | Pide un código, una clave o un PIN | 4 |
 | Pide pagar una tasa para liberar o desbloquear un pago | 3 |
 | Pide mandar a "esta cuenta", a una cuenta nueva o del exterior | 2 |
+| Dice que cambió de número o de celular (suplantación) | 2 |
+| Dice que se le rompió el celu o que lo perdió | 1 |
+| Se presenta con «soy yo» en vez de decir quién es | 1 |
+| Manda un enlace o una dirección web (`http`, `www.`, `.com`) | 2 |
+| Menciona un link | 1 |
+| Dice que está varado o sin cómo volver | 2 |
+| Pone un plazo corto («antes de las…») | 1 |
+| Amenaza con cortarle un servicio («me cortan») | 2 |
 
 - **0 puntos:** se envía sin fricción.
 - **1 a 3 puntos:** pausa y pide confirmación.
 - **4 o más puntos:** bloqueo. No se envía, y se puede avisar a un contacto de confianza (simulado). No hay botón para forzar el envío.
+
+La **barra de riesgo** va de 0 a 10 puntos: la zona verde es 0 puntos, la ámbar va de 1 a 3 y la roja, de 4 en adelante. Cada alerta lista sus señales con los puntos (`+2 Contacto nuevo…`), así se ve por qué pausó o bloqueó.
+
+## Mamá: «Tu primera vez» y el ahorro anual
+
+- Cuando Lucía le manda más de USD 50, Mamá puede **cobrar todo en efectivo** o elegir **Tu primera vez**: cobra USD 150 y guarda USD 50 en dólares digitales. Lo guardado suma en su saldo de ahorro.
+- La explicación dice que quedan en dólares, no en pesos, y que los saca cuando quiera. No decimos que «no pierden valor»: los dólares digitales pueden tener riesgos (algunas stablecoins se apartan del dólar) y el prototipo no los simula.
+- En el recibo de Lucía, el ahorro anual es 12 veces el ahorro de ese envío: 12 × (5,8% − 0,9%) del monto. Supone envíos iguales: es una proyección, no un dato real.
 
 ## Cómo funciona
 
@@ -89,17 +107,28 @@ Pruebas del motor, de la sala y de la lectura de ntfy, sin navegador:
 node tests/test-motor.js index.html
 ```
 
+Prueba de dos dispositivos: abre la sala en dos pantallas (la de Lucía y la de un jurado) y en una tercera que llega tarde, con un ntfy en memoria. No usa ntfy.sh real. Usa jsdom, así que instalalo una vez:
+
+```
+npm install
+npm test
+```
+
+`npm test` corre las dos pruebas.
+
 ## Simulado y conceptual
 
-- **Simulado:** saldo, comisión (0,9%), tipo de cambio (₲ 7.800 por USD), contactos, guiones de estafa, códigos de cobro, verificación por llamada y aviso a un contacto de confianza.
-- **Conceptual:** las reglas del escudo, la explicación de cada movimiento, la aprobación humana de las propuestas del asistente y la propuesta de integración con Belo (no implementada).
+- **Simulado:** saldo, comisión (0,9%), tipo de cambio (₲ 7.800 por USD), contactos, guiones de estafa, códigos de cobro, saldo de ahorro digital de Mamá, verificación por llamada y aviso a un contacto de confianza.
+- **Conceptual:** las reglas del escudo y la barra que las muestra, la explicación de cada movimiento, la aprobación humana de las propuestas del asistente y la propuesta de integración con Belo (no implementada).
 
 ## Límites
 
 - Las reglas son heurísticas de demo, no un modelo de fraude entrenado con datos reales.
 - Sin login ni cuentas (ver la sección de la sala).
 - No usamos ninguna API de Belo: sus documentos no están publicados.
-- Las pruebas automáticas cubren el motor, la lógica de la sala y la lectura de ntfy. El flujo en celulares hay que probarlo a mano antes del pitch.
+- Las pruebas automáticas cubren el motor, la lógica de la sala, la lectura de ntfy, el ahorro y la sacudida. La prueba de dos dispositivos usa un ntfy en memoria, así que el flujo real en celulares hay que probarlo a mano antes del pitch.
+- La sacudida depende de que los relojes de los celulares estén en hora (margen de 3 segundos). Un celu con la hora muy corrida puede no sacudirse.
+- El ranking solo cuenta a los jurados que ya hicieron un intento de pago.
 
 ## Fuentes
 

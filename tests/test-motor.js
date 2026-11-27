@@ -21,9 +21,13 @@ const extraer = (nombre) => {
   if (!m) throw new Error('falta el bloque ' + nombre);
   return m[1];
 };
-const { evaluarEnvio, analizarMensaje, derivarSala, codigoSala, sanearCodigo, temaDeSala, leerEnvioNtfy, sumarEvento } =
-  new Function(extraer('ENGINE') + extraer('SALA') +
-    '\nreturn { evaluarEnvio, analizarMensaje, derivarSala, codigoSala, sanearCodigo, temaDeSala, leerEnvioNtfy, sumarEvento };')();
+const {
+  evaluarEnvio, analizarMensaje, derivarSala, codigoSala, sanearCodigo, temaDeSala, leerEnvioNtfy, sumarEvento,
+  nivelDeRiesgo, posicionRiesgo, ahorroEnvio, ahorroAnual, dividirCobro,
+  rankingDeJurados, tiempoDeEnvio, esEnvioNuevo, debeSacudir,
+} = new Function(extraer('ENGINE') + extraer('SALA') +
+  '\nreturn { evaluarEnvio, analizarMensaje, derivarSala, codigoSala, sanearCodigo, temaDeSala, leerEnvioNtfy, sumarEvento,' +
+  ' nivelDeRiesgo, posicionRiesgo, ahorroEnvio, ahorroAnual, dividirCobro, rankingDeJurados, tiempoDeEnvio, esEnvioNuevo, debeSacudir };')();
 
 const S1 = 'Hola mami, cambié de número, es urgente: necesito USD 300 hoy para un trámite. Mandalo a esta cuenta y no llames que no tengo batería.';
 const S2 = 'Soy de soporte de tu billetera: tu cuenta se bloquea hoy. Pasame el código que te llegó por SMS para desbloquearla.';
@@ -45,7 +49,7 @@ ok('Falso soporte con código se bloquea', nivel(300, nuevo, [S2]) === 'bloqueo'
 ok('Falso cliente con tasa se bloquea', nivel(150, nuevo, [S3]) === 'bloqueo');
 
 const h1 = analizarMensaje(S1).hallazgos.map((p) => p.id).join(',');
-ok('S1 detecta urgencia, secreto y cuenta', h1 === 'urgencia,secreto,cuenta', h1);
+ok('S1 detecta urgencia, secreto, cuenta y cambio de número', h1 === 'urgencia,secreto,cuenta,cambio_numero', h1);
 ok('S1 pide dinero', analizarMensaje(S1).pideDinero === true);
 const h2 = analizarMensaje(S2).hallazgos.map((p) => p.id).join(',');
 ok('S2 detecta el pedido de código', h2 === 'codigo', h2);
@@ -56,7 +60,7 @@ const pago = (id, t, monto) => (monto ? { id, t, tipo: 'pago', monto } : { id, t
 const dec = (id, t, ref, accion) => ({ id, t, tipo: 'dec', ref, accion });
 const tiposChat = (d) => d.chat.map((c) => c.tipo + (c.nivel ? ':' + c.nivel : '')).join(',');
 
-// Familiar nuevo con 300: urgencia + secreto + cuenta (5) más contacto nuevo (2) = bloqueo
+// Familiar nuevo con 300: urgencia, secreto, cuenta y cambio de número (7) más contacto nuevo (2) = 9: bloqueo
 const A = derivarSala([msg('m1', 1, S1, 300), pago('p1', 2)]);
 ok('estafa familiar con pago de 300 se frena', A.jugadas[0].resultado === 'frenado');
 ok('marcador de la estafa familiar', A.marcador.frenadas === 1 && A.marcador.intentos === 1 && A.marcador.pasaron === 0 && A.marcador.pendientes === 0);
@@ -128,6 +132,73 @@ ok('un evento sin id ni tiempo se descarta', leerEnvioNtfy(sobre({ tipo: 'msg', 
 const mapa = new Map();
 ok('un evento nuevo se suma', sumarEvento(mapa, bueno) === true);
 ok('el mismo evento llegado de nuevo no se suma otra vez', sumarEvento(mapa, bueno) === false && mapa.size === 1);
+
+// 8) Escudo v4: suplantación, links y presión indirecta; desglose y barra de riesgo
+const ids = (texto) => analizarMensaje(texto).hallazgos.map((p) => p.id);
+ok('detecta cuando dice que cambió de número', ids('Hola, cambié de número, mandame la plata').includes('cambio_numero'));
+ok('detecta el celu roto o perdido', ids('Se me rompió el celu, escribime desde otro').includes('celu_roto') && ids('Perdí el teléfono').includes('celu_roto'));
+ok('detecta el «soy yo» sin nombre', ids('Soy yo, mamá').includes('soy_yo'));
+ok('detecta enlaces (http, www. y .com)',
+  ids('Entrá a https://pago-seguro.com').includes('enlace') && ids('Mirá www.belo-ayuda.net').includes('enlace') && ids('Usá mipago.com.ar').includes('enlace'));
+ok('detecta la palabra link, pero no LinkedIn', ids('Te paso el link del trámite').includes('link') && !ids('Mirá mi LinkedIn').includes('link'));
+ok('detecta que está varado', ids('Estoy varado en el aeropuerto').includes('varado'));
+ok('detecta el plazo corto', ids('Tenés que mandarlo antes de las 18').includes('plazo'));
+ok('detecta la amenaza de corte', ids('Me cortan la luz si no pagás').includes('corte'));
+ok('un mensaje común no tiene señales', ids('Llegué bien, gracias por preguntar').length === 0);
+
+const dr = evaluarEnvio({ monto: 300, contacto: nuevo, mensajes: [S1] });
+ok('el desglose suma los puntos: S1 a un contacto nuevo da 9', dr.desglose.reduce((a, d) => a + d.pts, 0) === dr.puntos && dr.puntos === 9, String(dr.puntos));
+ok('los motivos son los textos del desglose', JSON.stringify(dr.motivos) === JSON.stringify(dr.desglose.map((d) => d.texto)));
+ok('el desglose trae el cambio de número con sus 2 puntos', dr.desglose.some((d) => d.pts === 2 && d.texto.includes('cambió')));
+ok('0 puntos es riesgo bajo', nivelDeRiesgo(0) === 'ok');
+ok('1 y 3 puntos son pausa', nivelDeRiesgo(1) === 'pausa' && nivelDeRiesgo(3) === 'pausa');
+ok('4 puntos o más son bloqueo', nivelDeRiesgo(4) === 'bloqueo' && nivelDeRiesgo(12) === 'bloqueo');
+ok('el nivel del motor sigue a sus puntos', evaluarEnvio({ monto: 100, contacto: nuevo, mensajes: [] }).nivel === nivelDeRiesgo(2));
+ok('la barra ubica 0 al inicio y 5 de 10 en el medio', posicionRiesgo(0) === 0 && posicionRiesgo(5) === 50);
+ok('la barra no pasa del 100%', posicionRiesgo(25) === 100);
+const Pz = derivarSala([pago('pz', 1, 100)]).chat.find((x) => x.jugadaId === 'pz');
+ok('una pausa en la sala trae puntos y desglose para la barra', Pz.puntos === 2 && Pz.desglose.length === 1);
+
+// 9) Mamá: ahorro anual de Lucía y la opción "Tu primera vez"
+ok('un envío de USD 200 ahorra USD 9,80 frente al 5,8%', ahorroEnvio(200) === 9.8, String(ahorroEnvio(200)));
+ok('12 envíos de USD 200 ahorran USD 117,60 al año', ahorroAnual(200) === 117.6, String(ahorroAnual(200)));
+ok('el ahorro anual escala con el monto', ahorroAnual(100) === 58.8, String(ahorroAnual(100)));
+ok('Mamá cobra USD 150 y guarda USD 50 de un envío de USD 200',
+  JSON.stringify(dividirCobro(200)) === JSON.stringify({ efectivo: 150, ahorro: 50 }));
+ok('sin opción de ahorro para montos de USD 50 o menos', dividirCobro(50) === null && dividirCobro(30) === null);
+
+// 10) Sala: ranking Intentos vs. frenados y sacudida en el celu de Lucía
+const Rk = derivarSala([
+  { id: 'rc', t: 1, tipo: 'pago', monto: 100, nombre: 'Beto' },
+  { id: 'rd', t: 2, tipo: 'pago', monto: 100, nombre: 'Beto' },
+  { id: 'ra', t: 3, tipo: 'msg', texto: S1, monto: 300, nombre: 'Ana' },
+  { id: 'rb', t: 4, tipo: 'pago', monto: 300, nombre: 'Ana' },
+  { id: 're', t: 5, tipo: 'dec', ref: 'rc', accion: 'cancelar', nombre: 'Lucía' },
+]);
+ok('el ranking ordena por intentos y cuenta los frenados',
+  Rk.ranking.map((r) => r.nombre).join(',') === 'Beto,Ana' &&
+  Rk.ranking[0].intentos === 2 && Rk.ranking[0].frenados === 1 &&
+  Rk.ranking[1].intentos === 1 && Rk.ranking[1].frenados === 1, JSON.stringify(Rk.ranking));
+ok('el ranking suma lo mismo que el marcador',
+  Rk.ranking.reduce((a, r) => a + r.intentos, 0) === Rk.marcador.intentos &&
+  Rk.ranking.reduce((a, r) => a + r.frenados, 0) === Rk.marcador.frenadas,
+  JSON.stringify(Rk.marcador));
+ok('sin jugadas el ranking está vacío', derivarSala([]).ranking.length === 0);
+
+const ahora = Date.now();
+const seg = Math.floor(ahora / 1000);
+ok('tiempoDeEnvio lee el reloj del sobre de ntfy', tiempoDeEnvio(JSON.stringify({ time: 1700000000, event: 'message' })) === 1700000000);
+ok('tiempoDeEnvio descarta lo que no es un sobre', tiempoDeEnvio('no es json') === null && tiempoDeEnvio(JSON.stringify({ event: 'message' })) === null);
+ok('un envío de ahora es nuevo', esEnvioNuevo(seg, ahora) === true);
+ok('un envío de hace un minuto es historial', esEnvioNuevo(seg - 60, ahora) === false);
+ok('sin hora de conexión no hay envíos nuevos', esEnvioNuevo(seg, 0) === false);
+const jurado = { id: 'z1', t: 1, tipo: 'msg', texto: 'hola', por: 'jurado' };
+ok('un mensaje nuevo de un jurado sacude el celu de Lucía', debeSacudir(jurado, seg, ahora) === true);
+ok('un intento de pago nuevo de un jurado también sacude', debeSacudir({ ...jurado, tipo: 'pago' }, seg, ahora) === true);
+ok('lo que manda el presentador no sacude', debeSacudir({ ...jurado, por: 'presentador' }, seg, ahora) === false);
+ok('una decisión no sacude', debeSacudir({ ...jurado, tipo: 'dec' }, seg, ahora) === false);
+ok('el historial al reconectar no sacude', debeSacudir(jurado, seg - 60, ahora) === false);
+ok('sin evento no hay sacudida', debeSacudir(null, seg, ahora) === false);
 
 console.log(fallas ? '\n' + fallas + ' falla(s)' : '\nTodo OK');
 process.exit(fallas ? 1 : 0);
