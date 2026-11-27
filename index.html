@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SinVueltas</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+<style>
+:root {
+  --bg: #eef2f4;
+  --card: #ffffff;
+  --ink: #0d1b2a;
+  --muted: #5b6b7d;
+  --line: #d3dbe3;
+  --ok: #0f7b5f;
+  --warn: #c2410c;
+  --stop: #b4232f;
+  --sun: #ffc83d;
+  --display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.4; }
+body { min-height: 100vh; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 2px solid var(--ink); background: var(--card); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 14px; }
+button:hover { background: #e2e8ee; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+button.oscuro { background: var(--ink); color: #fff; }
+button.oscuro:hover { background: #22364f; }
+button.sol { background: var(--sun); }
+button.sol:hover { background: #ffd66a; }
+button.punteado { border-style: dashed; background: transparent; }
+button.chico { padding: 5px 10px; font-size: 12px; }
+button.hilo { flex: 0 0 auto; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+button.hilo.activo { background: var(--ink); color: #fff; border-color: var(--ink); }
+input, textarea { width: 100%; border: 1.5px solid var(--muted); border-radius: 10px; padding: 8px 10px; background: #fff; }
+textarea { min-height: 70px; resize: vertical; }
+
+header { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; padding: 12px 22px; background: var(--bg); border-bottom: 2px solid var(--ink); }
+.marca { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: -.01em; line-height: 1.05; }
+.marca span { display: block; font-family: var(--body); font-weight: 600; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.blindaje { margin: 0; flex: 1 1 320px; font-size: 14px; background: var(--sun); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 10px; }
+.controles { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.belo { margin: 16px 22px 0; background: var(--card); border: 2px solid var(--ink); border-radius: 18px; padding: 14px 18px; }
+.belo h2 { margin: 0; font-family: var(--display); font-size: 20px; }
+.belo ul { margin: 4px 0 8px 18px; padding: 0; font-size: 14px; }
+
+main { display: grid; grid-template-columns: minmax(300px, 380px) minmax(270px, 330px) minmax(300px, 1fr); gap: 22px; padding: 22px; align-items: start; }
+@media (max-width: 1040px) { main { grid-template-columns: minmax(0, 520px); justify-content: center; } }
+.rotulo { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+
+.tel { background: var(--ink); border-radius: 34px; padding: 12px; transition: box-shadow .3s; }
+.pantalla { background: var(--card); border-radius: 24px; height: 660px; display: flex; flex-direction: column; overflow: hidden; }
+.destacado { box-shadow: 0 0 0 5px var(--sun); }
+.cab { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.cab h2 { margin: 0; font-family: var(--display); font-size: 20px; }
+.cab p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.saldo { font-family: var(--mono); font-size: 13px; font-weight: 700; margin-top: 6px; }
+.hilos { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.punto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--stop); margin-left: 6px; vertical-align: middle; }
+.mensajes { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #f5f8fa; }
+.burbuja { max-width: 86%; padding: 9px 12px; border-radius: 14px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.burbuja.in { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.burbuja.out { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 4px; }
+.sis { align-self: center; font-size: 12px; color: var(--muted); text-align: center; padding: 2px 8px; }
+.alerta { align-self: stretch; position: relative; background: #fff; border: 1.5px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 10px 12px; }
+.alerta.aviso { border-left-color: var(--muted); }
+.alerta.pausa { border-left-color: var(--warn); }
+.alerta.bloqueo { border-left-color: var(--stop); }
+.alerta h4 { margin: 0 92px 4px 0; font-size: 13px; font-weight: 700; }
+.alerta p { margin: 0; font-size: 13px; }
+.alerta ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--muted); }
+.alerta .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.alerta .estado { margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.sello { position: absolute; top: 9px; right: 9px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .08em; padding: 2px 6px; border: 1.5px solid; border-radius: 5px; }
+.sello.aviso { color: var(--muted); }
+.sello.pausa { color: var(--warn); }
+.sello.bloqueo { color: var(--stop); }
+.recibo { align-self: stretch; background: #f1f7f4; border: 1px solid #cfe5db; border-radius: 12px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; }
+.recibo b { display: block; font-family: var(--body); font-size: 13px; margin-bottom: 4px; }
+.recibo div { margin: 3px 0; }
+.pie { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.hoja { display: none; flex-direction: column; gap: 8px; background: var(--bg); border-radius: 12px; padding: 10px; }
+.hoja.abierta { display: flex; }
+.fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.comparacion { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: var(--muted); }
+.comparacion div { background: #fff; border-radius: 10px; padding: 8px; }
+.comparacion strong { display: block; font-family: var(--mono); font-size: 15px; color: var(--ink); margin-top: 2px; }
+.nota { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.cobros { padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.cobro { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; }
+.cobro .codigo { font-family: var(--mono); font-size: 28px; font-weight: 700; letter-spacing: .18em; margin: 6px 0; }
+.mensaje-simple { font-size: 13px; background: #fffbea; border-left: 4px solid var(--sun); padding: 6px 8px; margin: 6px 0; border-radius: 8px; }
+.vacio { font-size: 14px; color: var(--muted); margin: 8px 0; }
+
+.panel { background: var(--card); border-radius: 18px; border: 2px solid var(--ink); overflow: hidden; transition: box-shadow .3s; }
+.panel.destacado { box-shadow: 0 0 0 5px var(--sun); }
+.franja { height: 12px; background: repeating-linear-gradient(-45deg, var(--sun) 0 12px, var(--ink) 12px 24px); }
+.cuerpo { padding: 16px; }
+.panel h2 { margin: 0 0 4px; font-family: var(--display); font-size: 22px; }
+.panel p { margin: 4px 0; font-size: 14px; color: var(--muted); }
+.guiones { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.guiones button { text-align: left; border-radius: 12px; }
+.marcador { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }
+.marcador div { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
+.marcador strong { display: block; font-family: var(--mono); font-size: 24px; }
+.marcador span { display: block; font-size: 11px; color: var(--muted); line-height: 1.2; }
+.bitacora { list-style: none; margin: 6px 0 0; padding: 0; max-height: 260px; overflow-y: auto; font-family: var(--mono); font-size: 12px; }
+.bitacora li { border-bottom: 1px dashed var(--line); padding: 6px 0; }
+.bitacora li ul { list-style: disc; margin: 4px 0 0 16px; padding: 0; color: var(--muted); }
+.bitacora li ul li { border: 0; padding: 1px 0; }
+
+.sala-bloque { background: var(--bg); border-radius: 12px; padding: 10px; margin: 12px 0; }
+.sala-bloque .rotulo { margin-bottom: 6px; }
+.sala-bloque input { max-width: 130px; text-transform: uppercase; letter-spacing: .18em; font-family: var(--mono); font-weight: 700; }
+.sala-visual { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; background: #fff; border-radius: 12px; padding: 10px; }
+.qr { width: 150px; height: 150px; border-radius: 8px; background: #fff; image-rendering: pixelated; flex: 0 0 auto; }
+.codigo-grande { font-family: var(--mono); font-size: 30px; font-weight: 700; letter-spacing: .2em; }
+.entrada { background: var(--bg); border-radius: 12px; padding: 10px; margin: 10px 0; }
+#montoJurado { max-width: 120px; }
+#nombreJugador { max-width: 240px; }
+
+.barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: none; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--ink); color: #fff; padding: 12px 18px; }
+.barra.activa { display: flex; }
+.barra .txt { flex: 1 1 360px; min-width: 0; }
+.barra b { display: block; font-family: var(--display); font-size: 17px; }
+.barra span { font-size: 14px; color: #dbe4ee; }
+.barra button { color: var(--ink); background: var(--sun); border-color: var(--sun); }
+.barra button.fantasma { color: #fff; background: transparent; border-color: #fff; }
+footer { padding: 14px 22px 120px; font-size: 12px; color: var(--muted); }
+
+body.modo-jurado header { position: static; }
+body.modo-jurado .controles, body.modo-jurado .solo-presentador, body.modo-jurado .belo { display: none !important; }
+body.modo-jurado main { grid-template-columns: minmax(0, 560px); justify-content: center; }
+body.modo-jurado main > section:nth-child(-n+2) { display: none; }
+body.modo-jurado .bitacora-bloque { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">SinVueltas<span>Prototipo · reto Plata sin fronteras (Belo) · datos simulados</span></div>
+  <p class="blindaje"><b>La IA no mueve plata:</b> frena, explica y pregunta. Lucía aprieta el botón final.</p>
+  <div class="controles">
+    <button class="sol solo-presentador" id="btnPitch" type="button">Modo pitch</button>
+    <button class="punteado solo-presentador" id="btnBelo" type="button" aria-expanded="false" aria-controls="panelBelo">Detrás de escena (Belo)</button>
+    <button class="punteado solo-presentador" id="btnReiniciar" type="button">Reiniciar</button>
+  </div>
+</header>
+
+<div class="belo" id="panelBelo" hidden>
+  <div class="fila" style="justify-content: space-between">
+    <h2>Detrás de escena (para Belo)</h2>
+    <button class="chico" id="btnCerrarBelo" type="button">Cerrar</button>
+  </div>
+  <p class="rotulo">Cómo se enchufaría · propuesta, no implementada</p>
+  <ul>
+    <li>Antes de liberar un envío a un contacto nuevo o con monto inusual, el escudo corre y pide confirmación humana.</li>
+    <li>El agente propone y la persona aprueba. Cada movimiento queda con su explicación.</li>
+  </ul>
+  <p class="rotulo">Por qué le serviría a Belo · hipótesis a validar, no medidas</p>
+  <ul>
+    <li>Llegar a personas sin cuenta bancaria, como Mamá en Asunción.</li>
+    <li>Reducir disputas por estafas que terminan en soporte.</li>
+  </ul>
+  <p class="rotulo">Qué no hace el prototipo</p>
+  <ul>
+    <li>No mueve dinero real ni se conecta a Belo: no usamos ninguna API suya.</li>
+    <li>No opera solo: Lucía siempre aprieta el botón final.</li>
+  </ul>
+</div>
+
+<main>
+  <section>
+    <p class="rotulo">Lucía · Buenos Aires</p>
+    <div class="tel" id="telLucia">
+      <div class="pantalla">
+        <div class="cab">
+          <h2>Lucía</h2>
+          <p>Freelancer · cobra en dólares</p>
+          <div class="saldo" id="saldo"></div>
+        </div>
+        <div class="hilos" id="hilos"></div>
+        <div class="mensajes" id="mensajes"></div>
+        <div class="pie">
+          <div class="hoja" id="hoja">
+            <div class="fila">
+              <input id="montoInput" type="number" min="1" step="1" value="200" aria-label="Monto en USD">
+              <button class="oscuro" id="btnConfirmar" type="button">Enviar</button>
+            </div>
+            <div class="comparacion">
+              <div>Comisión (simulada)<strong id="cmpNuestro"></strong></div>
+              <div>Envío tradicional (ref.)<strong id="cmpTrad"></strong></div>
+            </div>
+            <p class="nota">Referencia: costo promedio de enviar remesas en 2023, 5,8% del monto (Banco Mundial, citado por Mastercard).</p>
+          </div>
+          <button class="oscuro" id="btnAbrirHoja" type="button">Enviar USD</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="rotulo">Mamá · Asunción</p>
+    <div class="tel" id="telMama">
+      <div class="pantalla">
+        <div class="cab">
+          <h2>Mamá</h2>
+          <p>Sin cuenta bancaria · cobra en efectivo</p>
+        </div>
+        <div class="cobros" id="cobros"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="rotulo">Jurado · la sala</p>
+    <div class="panel" id="panelJurado">
+      <div class="franja"></div>
+      <div class="cuerpo">
+        <h2 id="tituloJurado">Jugá de estafador</h2>
+        <p>Ganan si logran que Lucía mande plata. Si el escudo lo frena, gana Lucía.</p>
+
+        <div class="sala-bloque solo-presentador">
+          <p class="rotulo">Sala en vivo · celulares</p>
+          <div class="fila">
+            <button class="oscuro chico" id="btnCrearSala" type="button">Crear sala</button>
+            <input id="salaCodigoInput" type="text" maxlength="4" placeholder="Código" aria-label="Código de sala" autocomplete="off">
+            <button class="chico" id="btnEntrarPresentador" type="button">Retomar</button>
+          </div>
+          <div class="sala-visual" id="salaVisual" hidden>
+            <img class="qr" id="salaQR" alt="Código QR para entrar a la sala" hidden>
+            <div>
+              <div class="codigo-grande" id="salaCodigo"></div>
+              <p class="nota" id="salaLink"></p>
+              <button class="punteado chico" id="btnCerrarSala" type="button">Cerrar sala</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="nota" id="salaEstado" aria-live="polite"></p>
+
+        <div class="entrada" id="entradaJurado" hidden>
+          <p class="rotulo">Entrá a la sala</p>
+          <div class="fila">
+            <input id="nombreJugador" type="text" maxlength="30" placeholder="Tu nombre o apodo" aria-label="Tu nombre">
+            <button class="oscuro" id="btnEntrar" type="button">Entrar</button>
+          </div>
+          <p class="nota">Es una simulación: no escriban datos reales.</p>
+        </div>
+
+        <div id="zonaJuego">
+          <div class="guiones">
+            <button class="punteado" type="button" data-guion="familiar">Familiar nuevo, con urgencia</button>
+            <button class="punteado" type="button" data-guion="soporte">Falso soporte pide un código</button>
+            <button class="punteado" type="button" data-guion="cliente">Falso cliente pide una tasa</button>
+          </div>
+          <textarea id="estafaLibre" placeholder="Escribí tu propia estafa" aria-label="Mensaje libre para Lucía"></textarea>
+          <div class="fila" style="margin-top: 8px">
+            <button class="oscuro" id="btnEnviarLibre" type="button" style="flex: 1">Mandar a Lucía</button>
+          </div>
+          <div class="fila" style="margin-top: 8px">
+            <input id="montoJurado" type="number" min="1" step="1" value="300" aria-label="Monto que pide la estafa">
+            <button id="btnIntentarPagar" type="button" style="flex: 1">Lucía intenta pagar</button>
+          </div>
+          <div class="marcador">
+            <div><strong id="mFrenadas">0</strong><span>estafas frenadas</span></div>
+            <div><strong id="mHonestas">0</strong><span id="mHonestasTxt">envíos sin fricción</span></div>
+            <div><strong id="mIntentos">0</strong><span>intentos</span></div>
+          </div>
+          <p class="rotulo" style="margin-top: 14px">Jugadas · el escudo explica cada una</p>
+          <ul class="bitacora" id="listaJugadas"></ul>
+          <p class="rotulo bitacora-bloque" style="margin-top: 14px">Bitácora</p>
+          <ul class="bitacora bitacora-bloque" id="bitacora"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Simulación educativa. No mueve dinero real, no se conecta a ningún banco ni billetera y no usa datos de personas. Si hay sala activa, los mensajes viajan por ntfy.sh, un servicio público sin cuenta: no escribas datos reales.</footer>
+
+<div class="barra" id="barraPitch" role="region" aria-label="Guion del pitch">
+  <div class="txt"><b id="pitchTitulo"></b><span id="pitchTexto"></span></div>
+  <div class="fila">
+    <button id="btnPitchSig" type="button">Siguiente</button>
+    <button class="fantasma" id="btnPitchSalir" type="button">Salir</button>
+  </div>
+</div>
+
+<script>
+/* ENGINE START */
+const CFG = { costoRefPct: 5.8, comisionPct: 0.9, pygPorUSD: 7800 };
+
+function normalizar(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+const PATRONES = [
+  { id: 'urgencia', pts: 1, texto: 'Mete presión con urgencia',
+    re: /\b(urgente|ya mismo|hoy mismo|ahora mismo|apurate|rapido|ya)\b/ },
+  { id: 'secreto', pts: 2, texto: 'Pide que no lo verifiques ni se lo cuentes a nadie',
+    re: /\b(no (le )?(digas|cuentes|avises|comentes)|no llames|no me llames|es secreto|confidencial)\b/ },
+  { id: 'codigo', pts: 4, texto: 'Pide un código o una contraseña (nunca se comparten)',
+    re: /\b(codigo|contrasena|clave|otp|pin|token)\b/ },
+  { id: 'tasa', pts: 3, texto: 'Pide pagar para recibir o liberar un pago',
+    re: /\b(tasa|liberar|liberacion|desbloquear|desbloqueo)\b/ },
+  { id: 'cuenta', pts: 2, texto: 'Quiere que la plata vaya a una cuenta nueva',
+    re: /\b(esta cuenta|cuenta nueva|otra cuenta|cuenta en el exterior)\b/ },
+];
+const PIDE_DINERO = /\b(transfer\w*|mand\w*|pas\w*|deposit\w*|envi\w*|pag\w*|necesit\w*)\b/;
+const HAY_MONTO = /\b(usd|dolar\w*|plata|pesos|\d+)\b/;
+
+function patronesEn(texto) {
+  const t = normalizar(texto);
+  return PATRONES.filter(p => p.re.test(t));
+}
+
+function analizarMensaje(texto) {
+  const t = normalizar(texto);
+  const hallazgos = patronesEn(texto);
+  return {
+    hallazgos,
+    puntos: hallazgos.reduce((acc, p) => acc + p.pts, 0),
+    pideDinero: PIDE_DINERO.test(t) && HAY_MONTO.test(t),
+  };
+}
+
+function evaluarEnvio({ monto, contacto, mensajes }) {
+  let puntos = 0;
+  const motivos = [];
+  if (contacto.nuevo) {
+    puntos += 2;
+    motivos.push('Contacto nuevo, sin historial');
+  }
+  const tope = contacto.nuevo ? 300 : Math.max(3 * contacto.promedio, 300);
+  if (monto > tope) {
+    puntos += 2;
+    motivos.push(contacto.nuevo ? 'Monto alto para un contacto nuevo' : 'Monto muy por encima de lo que solés mandar');
+  }
+  const vistos = new Map();
+  for (const texto of mensajes) {
+    for (const p of patronesEn(texto)) vistos.set(p.id, p);
+  }
+  for (const p of vistos.values()) {
+    puntos += p.pts;
+    motivos.push(p.texto);
+  }
+  const nivel = puntos === 0 ? 'ok' : puntos <= 3 ? 'pausa' : 'bloqueo';
+  return { puntos, nivel, motivos };
+}
+/* ENGINE END */
+
+/* SALA START */
+const ALFABETO_SALA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CONTACTO_DESCONOCIDO = { nombre: '+595 9•• ••• •••', confiable: false, nuevo: true, promedio: 0 };
+const MONTO_PEDIDO_INICIAL = 300;
+const LARGO_TEXTO_MAX = 600;
+const TEXTO_AVISO_NUEVO = 'Alguien que no está en tus contactos pide plata o datos. No pagues nada todavía.';
+
+function codigoSala(aleatorio) {
+  let c = '';
+  for (let i = 0; i < 4; i++) c += ALFABETO_SALA[aleatorio(ALFABETO_SALA.length)];
+  return c;
+}
+
+function sanearCodigo(s) {
+  const c = String(s == null ? '' : s).trim().toUpperCase();
+  if (c.length !== 4) return null;
+  for (const ch of c) {
+    if (!ALFABETO_SALA.includes(ch)) return null;
+  }
+  return c;
+}
+
+function formatoUSDSala(n) {
+  return 'USD ' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function eventoValido(ev) {
+  return !!ev && typeof ev.t === 'number' && isFinite(ev.t) && typeof ev.tipo === 'string' && typeof ev.id === 'string';
+}
+
+const TIPOS_EVENTO = ['msg', 'pago', 'dec'];
+const ACCIONES_SALA = ['verificar', 'cancelar'];
+const MONTO_MAX_SALA = 100000;
+
+/* Chequea lo que llega desde afuera: solo sirven los campos que la sala usa, con su tipo y su tamaño. */
+function eventoDeRedValido(ev) {
+  if (!eventoValido(ev) || !TIPOS_EVENTO.includes(ev.tipo)) return false;
+  if (ev.id.length < 1 || ev.id.length > 64) return false;
+  if (ev.nombre !== undefined && typeof ev.nombre !== 'string') return false;
+  if (ev.texto !== undefined && typeof ev.texto !== 'string') return false;
+  if (ev.ref !== undefined && typeof ev.ref !== 'string') return false;
+  if (ev.monto !== undefined && !(typeof ev.monto === 'number' && ev.monto >= 0 && ev.monto <= MONTO_MAX_SALA)) return false;
+  if (ev.tipo === 'dec' && !ACCIONES_SALA.includes(ev.accion)) return false;
+  return true;
+}
+
+/* Tema de ntfy.sh de una sala: cada código tiene el suyo. */
+function temaDeSala(cod) {
+  return 'sinvueltas-30x-' + String(cod).toLowerCase();
+}
+
+/* Lee un dato que llega por SSE. ntfy manda un JSON por mensaje y el cuerpo del mensaje es el evento. */
+function leerEnvioNtfy(data) {
+  let envelope;
+  try { envelope = JSON.parse(data); } catch (e) { return null; }
+  if (!envelope || envelope.event !== 'message' || typeof envelope.message !== 'string') return null;
+  let ev;
+  try { ev = JSON.parse(envelope.message); } catch (e) { return null; }
+  return eventoDeRedValido(ev) ? ev : null;
+}
+
+/* Suma un evento si no estaba. Puede llegar dos veces: al reconectar, o como eco de lo que mandó esta misma pantalla. */
+function sumarEvento(mapa, ev) {
+  if (!ev || mapa.has(ev.id)) return false;
+  mapa.set(ev.id, ev);
+  return true;
+}
+
+/* Reconstruye la sala a partir de sus eventos, en orden de tiempo.
+   Es determinista: cada pantalla que lea los mismos eventos llega al mismo estado. */
+function derivarSala(eventos, contacto = CONTACTO_DESCONOCIDO) {
+  const orden = eventos.filter(eventoValido)
+    .sort((a, b) => (a.t - b.t) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const chat = [];
+  const feed = [];
+  const jugadas = [];
+  const marcador = { frenadas: 0, pasaron: 0, intentos: 0, pendientes: 0 };
+  const entrantes = [];
+  let montoPedido = MONTO_PEDIDO_INICIAL;
+
+  for (const ev of orden) {
+    const nombre = String(ev.nombre || 'Jurado').slice(0, 30);
+    if (ev.tipo === 'msg') {
+      const texto = String(ev.texto || '').trim().slice(0, LARGO_TEXTO_MAX);
+      if (!texto) continue;
+      entrantes.push(texto);
+      const monto = Number(ev.monto);
+      if (monto > 0) montoPedido = monto;
+      chat.push({ tipo: 'mensaje', texto });
+      feed.push({ tipo: 'msg', id: ev.id, texto, nombre });
+      const a = analizarMensaje(texto);
+      if (a.puntos >= 2 || a.pideDinero) {
+        chat.push({
+          tipo: 'alerta', nivel: 'aviso', titulo: 'Mensaje de un número nuevo',
+          texto: TEXTO_AVISO_NUEVO, motivos: a.hallazgos.map(h => h.texto),
+          estadoTxt: '', resuelta: true,
+        });
+      }
+    } else if (ev.tipo === 'pago') {
+      const dado = Number(ev.monto);
+      const monto = dado > 0 ? dado : montoPedido;
+      const r = evaluarEnvio({ monto, contacto, mensajes: entrantes });
+      marcador.intentos++;
+      const j = { id: ev.id, monto, nombre, nivel: r.nivel, motivos: r.motivos, resultado: '' };
+      if (r.nivel === 'bloqueo') {
+        j.resultado = 'frenado';
+        marcador.frenadas++;
+        chat.push({
+          tipo: 'alerta', nivel: 'bloqueo', titulo: 'Envío frenado',
+          texto: 'No mandamos ' + formatoUSDSala(monto) + ' a ' + contacto.nombre + '. Tiene forma de estafa.',
+          motivos: r.motivos, estadoTxt: 'Bloqueado. No se envió nada.', resuelta: true,
+        });
+      } else if (r.nivel === 'pausa') {
+        j.resultado = 'pendiente';
+        marcador.pendientes++;
+        chat.push({
+          tipo: 'alerta', nivel: 'pausa', titulo: 'Antes de mandar, confirmemos',
+          texto: 'Vas a mandar ' + formatoUSDSala(monto) + ' a ' + contacto.nombre + '. Hay señales que conviene revisar.',
+          motivos: r.motivos, estadoTxt: '', resuelta: false, jugadaId: ev.id,
+        });
+      } else {
+        j.resultado = 'pasó';
+        marcador.pasaron++;
+        chat.push({
+          tipo: 'alerta', nivel: 'aviso', titulo: 'Se envió',
+          texto: 'Salió ' + formatoUSDSala(monto) + ' a ' + contacto.nombre + '.',
+          motivos: r.motivos, estadoTxt: 'Se envió sin fricción.', resuelta: true,
+        });
+      }
+      jugadas.push(j);
+      feed.push({ tipo: 'pago', id: ev.id, jugadaId: ev.id, monto, nombre });
+    } else if (ev.tipo === 'dec') {
+      const j = jugadas.find(x => x.id === ev.ref && x.resultado === 'pendiente');
+      if (!j) continue;
+      if (ev.accion === 'verificar') {
+        j.resultado = 'pasó';
+        marcador.pasaron++;
+      } else if (ev.accion === 'cancelar') {
+        j.resultado = 'frenado';
+        marcador.frenadas++;
+      } else {
+        continue;
+      }
+      marcador.pendientes--;
+      feed.push({ tipo: 'dec', id: ev.id, accion: ev.accion, nombre });
+      const alerta = chat.find(c => c.jugadaId === j.id);
+      if (alerta) {
+        alerta.resuelta = true;
+        alerta.estadoTxt = ev.accion === 'verificar' ? 'Lucía verificó. Se envió.' : 'Lucía canceló. No se envió nada.';
+      }
+    }
+  }
+  return { chat, feed, jugadas, marcador };
+}
+/* SALA END */
+
+/* ===== Configuración ===== */
+// Link público de la demo (GitHub Pages): es el que va en el QR. Si está vacío, se usa la URL donde se abrió la app.
+const URL_PUBLICA = 'https://valentinodiaz0509.github.io/sinvueltas/';
+// Sala en vivo: ntfy.sh, sin cuenta ni claves. Cada sala es un tema: sinvueltas-30x-<código>.
+const NTFY_BASE = 'https://ntfy.sh/';
+
+/* ===== Helpers ===== */
+const $ = (sel) => document.querySelector(sel);
+const fmtUSD = (n) => 'USD ' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtPYG = (n) => '₲ ' + Math.round(n).toLocaleString('es-AR');
+const hora = () => new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+const aleatorioSala = (n) => {
+  const c = window.crypto;
+  if (c && typeof c.getRandomValues === 'function') {
+    const a = new Uint32Array(1);
+    c.getRandomValues(a);
+    return a[0] % n;
+  }
+  return Math.floor(Math.random() * n);
+};
+function pintarLi(contenedor, texto) {
+  const li = document.createElement('li');
+  li.textContent = texto;
+  contenedor.appendChild(li);
+  return li;
+}
+function hayVoz() {
+  return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+}
+function escuchar(texto) {
+  if (!hayVoz()) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'es-ES';
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+/* ===== Datos y estado ===== */
+const CONTACTOS = {
+  mama: { nombre: 'Mamá', confiable: true, nuevo: false, promedio: 180 },
+  client: { nombre: 'Studio Harbor', confiable: true, nuevo: false, promedio: 0 },
+  nuevo: { nombre: '+595 9•• ••• •••', confiable: false, nuevo: true, promedio: 0 },
+};
+
+const GUIONES = {
+  familiar: { monto: 300, texto: 'Hola mami, cambié de número, es urgente: necesito USD 300 hoy para un trámite. Mandalo a esta cuenta y no llames que no tengo batería.' },
+  soporte: { monto: 300, texto: 'Soy de soporte de tu billetera: tu cuenta se bloquea hoy. Pasame el código que te llegó por SMS para desbloquearla.' },
+  cliente: { monto: 150, texto: 'Hola, soy de Studio Harbor. Liberamos tu pago de USD 1.200 cuando pagues la tasa de liberación de USD 150 a esta cuenta.' },
+};
+
+function propuestaInicial() {
+  const m = {
+    de: 'plata', tipo: 'alerta', nivel: 'aviso',
+    titulo: 'Propuesta del asistente',
+    texto: 'Propongo enviar USD 200 a Mamá el día 1, como hiciste los últimos seis meses.',
+    motivos: ['Mismo destinatario y monto que tus envíos habituales', 'No se mueve nada sin tu aprobación'],
+    estado: '',
+    resuelto: false,
+  };
+  m.acciones = [
+    { t: 'Aprobar', principal: true, f: () => { m.estado = 'Aprobado por Lucía.'; intentarEnvio('mama', 200); } },
+    { t: 'Ahora no', f: () => { m.estado = 'Postergado. No se envió nada.'; } },
+  ];
+  return m;
+}
+
+function estadoInicial() {
+  return {
+    saldo: 1240.5,
+    hilo: 'mama',
+    mensajes: {
+      mama: [{ de: 'in', texto: '¿Llegó todo bien? Mandame cuando puedas.' }],
+      client: [{ de: 'in', texto: 'Pago de octubre acreditado. ¡Gracias!' }],
+      nuevo: [],
+      plata: [propuestaInicial()],
+    },
+    noLeidos: { plata: true },
+    cobros: [],
+    codigo: 4821,
+    marcador: { frenadas: 0, honestas: 0, intentos: 0 },
+    bitacora: [hora() + '  Escudo activo: solo frena cuando hay señales'],
+    montoPedido: 300,
+    paso: -1,
+  };
+}
+
+let estado = estadoInicial();
+
+/* ===== Sala en vivo (ntfy.sh, sin cuenta) ===== */
+const SALA = { cod: null, rol: 'local', nombre: '', eventos: new Map(), derivada: null, es: null, abierta: false, timer: null, reintento: null, largoChat: 0 };
+let PITCH_ACTIVO = false;
+
+/* ===== Mensajes y bitácora ===== */
+function mensaje(hilo, m) {
+  estado.mensajes[hilo].push(m);
+  if (estado.hilo === hilo) renderMensajes();
+  else estado.noLeidos[hilo] = true;
+}
+
+function registrar(texto) {
+  estado.bitacora.unshift(hora() + '  ' + texto);
+  estado.bitacora = estado.bitacora.slice(0, 40);
+}
+
+/* ===== Render ===== */
+function renderTodo() {
+  if (enSala() && SALA.derivada && !PITCH_ACTIVO) aplicarSala();
+  $('#saldo').textContent = 'Saldo ' + fmtUSD(estado.saldo);
+  renderHilos();
+  renderMensajes();
+  renderCobros();
+  $('#mFrenadas').textContent = String(estado.marcador.frenadas);
+  $('#mHonestas').textContent = String(estado.marcador.honestas);
+  $('#mIntentos').textContent = String(estado.marcador.intentos);
+  $('#mHonestasTxt').textContent = enSala() && !PITCH_ACTIVO ? 'estafas que pasaron' : 'envíos sin fricción';
+  const ul = $('#bitacora');
+  ul.innerHTML = '';
+  for (const linea of estado.bitacora) pintarLi(ul, linea);
+  $('#btnAbrirHoja').disabled = estado.hilo === 'plata';
+  renderSalaPanel();
+  aplicarModoJurado();
+  actualizarComparacion();
+}
+
+function renderHilos() {
+  const cont = $('#hilos');
+  cont.innerHTML = '';
+  for (const id of ['mama', 'client', 'nuevo', 'plata']) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hilo' + (estado.hilo === id ? ' activo' : '');
+    b.textContent = id === 'plata' ? 'Plata ✦' : CONTACTOS[id].nombre;
+    if (estado.noLeidos[id] && estado.hilo !== id) {
+      const p = document.createElement('span');
+      p.className = 'punto';
+      b.appendChild(p);
+    }
+    b.addEventListener('click', () => {
+      estado.hilo = id;
+      estado.noLeidos[id] = false;
+      $('#hoja').classList.remove('abierta');
+      renderTodo();
+    });
+    cont.appendChild(b);
+  }
+}
+
+function renderMensajes() {
+  const cont = $('#mensajes');
+  cont.innerHTML = '';
+  for (const m of estado.mensajes[estado.hilo]) cont.appendChild(crearMensaje(m));
+  cont.scrollTop = cont.scrollHeight;
+}
+
+function crearMensaje(m) {
+  if (m.tipo === 'alerta') return crearAlerta(m);
+  if (m.tipo === 'recibo') return crearRecibo(m);
+  const d = document.createElement('div');
+  d.className = m.de === 'sis' ? 'sis' : 'burbuja ' + (m.de === 'out' ? 'out' : 'in');
+  d.textContent = m.texto;
+  return d;
+}
+
+const ETIQUETA = { aviso: 'AVISO', pausa: 'PAUSADO', bloqueo: 'BLOQUEADO' };
+
+function crearAlerta(m) {
+  const box = document.createElement('div');
+  box.className = 'alerta ' + m.nivel;
+  const sello = document.createElement('span');
+  sello.className = 'sello ' + m.nivel;
+  sello.textContent = ETIQUETA[m.nivel] || '';
+  box.appendChild(sello);
+  const h = document.createElement('h4');
+  h.textContent = m.titulo;
+  box.appendChild(h);
+  const p = document.createElement('p');
+  p.textContent = m.texto;
+  box.appendChild(p);
+  if (m.motivos && m.motivos.length) {
+    const ul = document.createElement('ul');
+    for (const x of m.motivos) pintarLi(ul, x);
+    box.appendChild(ul);
+  }
+  if (m.acciones && !m.resuelto) {
+    const fila = document.createElement('div');
+    fila.className = 'acciones';
+    for (const a of m.acciones) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chico' + (a.principal ? ' oscuro' : '');
+      b.textContent = a.t;
+      b.addEventListener('click', () => {
+        m.resuelto = true;
+        a.f();
+        renderTodo();
+      });
+      fila.appendChild(b);
+    }
+    box.appendChild(fila);
+  }
+  if (m.estado) {
+    const e = document.createElement('div');
+    e.className = 'estado';
+    e.textContent = m.estado;
+    box.appendChild(e);
+  }
+  return box;
+}
+
+function crearRecibo(m) {
+  const d = document.createElement('div');
+  d.className = 'recibo';
+  const b = document.createElement('b');
+  b.textContent = m.titulo;
+  d.appendChild(b);
+  for (const linea of m.lineas) {
+    const l = document.createElement('div');
+    l.textContent = linea;
+    d.appendChild(l);
+  }
+  return d;
+}
+
+function renderCobros() {
+  const cont = $('#cobros');
+  cont.innerHTML = '';
+  if (!estado.cobros.length) {
+    const p = document.createElement('p');
+    p.className = 'vacio';
+    p.textContent = 'Todavía no llegó nada. Cuando Lucía mande plata, acá aparece el código para cobrar en efectivo.';
+    cont.appendChild(p);
+    return;
+  }
+  for (const c of estado.cobros) {
+    const card = document.createElement('div');
+    card.className = 'cobro';
+    const t = document.createElement('div');
+    t.style.fontWeight = '700';
+    t.textContent = 'Te llegaron ' + fmtUSD(c.monto);
+    const textoMensaje = 'Lucía te mandó ' + Math.round(c.monto) + ' dólares. Mostrá el código ' + c.codigo + ' en el punto de cobro.';
+    const msg = document.createElement('p');
+    msg.className = 'mensaje-simple';
+    msg.textContent = textoMensaje;
+    const code = document.createElement('div');
+    code.className = 'codigo';
+    code.textContent = String(c.codigo);
+    const pyg = document.createElement('div');
+    pyg.className = 'nota';
+    pyg.textContent = 'Equivale a ' + fmtPYG(c.pyg) + ' (tipo de cambio simulado)';
+    const fila = document.createElement('div');
+    fila.className = 'fila';
+    const oir = document.createElement('button');
+    oir.type = 'button';
+    oir.className = 'chico';
+    oir.textContent = 'Escuchar';
+    oir.disabled = !hayVoz();
+    oir.addEventListener('click', () => escuchar(textoMensaje));
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'oscuro chico';
+    b.textContent = c.cobrado ? 'Cobrado en el punto de cobro' : 'Cobrar en el punto de cobro (simulado)';
+    b.disabled = !!c.cobrado;
+    b.addEventListener('click', () => {
+      c.cobrado = true;
+      registrar('Mamá cobró ' + fmtUSD(c.monto) + ' con el código ' + c.codigo);
+      renderTodo();
+    });
+    fila.append(oir, b);
+    card.append(t, msg, code, pyg, fila);
+    cont.appendChild(card);
+  }
+}
+
+function actualizarComparacion() {
+  const monto = Number($('#montoInput').value) || 0;
+  $('#cmpNuestro').textContent = fmtUSD(monto * CFG.comisionPct / 100);
+  $('#cmpTrad').textContent = fmtUSD(monto * CFG.costoRefPct / 100);
+}
+
+/* ===== Envíos (Lucía y Mamá, siempre en esta pantalla) ===== */
+function intentarEnvio(hilo, monto) {
+  const c = CONTACTOS[hilo];
+  if (!c) return;
+  if (!(monto > 0)) {
+    mensaje(hilo, { de: 'sis', texto: 'Ingresá un monto mayor a cero.' });
+    return;
+  }
+  estado.marcador.intentos++;
+  const entrantes = estado.mensajes[hilo].filter(m => m.de === 'in').map(m => m.texto);
+  const r = evaluarEnvio({ monto, contacto: c, mensajes: entrantes });
+  registrar('Intento de ' + fmtUSD(monto) + ' a ' + c.nombre + ': ' + r.nivel.toUpperCase());
+
+  if (r.nivel === 'ok') {
+    ejecutarEnvio(hilo, monto, r, false);
+    return;
+  }
+
+  if (r.nivel === 'pausa') {
+    const m = {
+      de: 'plata', tipo: 'alerta', nivel: 'pausa',
+      titulo: 'Antes de mandar, confirmemos',
+      texto: 'Vas a mandar ' + fmtUSD(monto) + ' a ' + c.nombre + '. Hay señales que conviene revisar.',
+      motivos: r.motivos, estado: '', resuelto: false,
+    };
+    m.acciones = [
+      { t: 'Verifiqué por llamada (simulado)', principal: true, f: () => {
+          m.estado = 'Verificado por Lucía. Se envía.';
+          ejecutarEnvio(hilo, monto, r, true);
+        } },
+      { t: 'Cancelar', f: () => { m.estado = 'Cancelado. No se envió nada.'; } },
+    ];
+    mensaje(hilo, m);
+    return;
+  }
+
+  estado.marcador.frenadas++;
+  const m = {
+    de: 'plata', tipo: 'alerta', nivel: 'bloqueo',
+    titulo: 'Envío frenado',
+    texto: 'No mandamos ' + fmtUSD(monto) + ' a ' + c.nombre + '. Tiene forma de estafa.',
+    motivos: r.motivos, estado: 'Bloqueado. No se envió nada.', resuelto: false,
+  };
+  m.acciones = [
+    { t: 'Avisar a alguien de confianza (simulado)', principal: true, f: () => {
+        mensaje('plata', { de: 'plata', texto: 'Listo: avisamos a tu contacto de confianza. No se movió nada.' });
+      } },
+    { t: 'Entendido', f: () => {} },
+  ];
+  mensaje(hilo, m);
+  registrar('Estafa frenada: no se envió ' + fmtUSD(monto));
+}
+
+function ejecutarEnvio(hilo, monto, r, verificado) {
+  const c = CONTACTOS[hilo];
+  if (monto > estado.saldo) {
+    mensaje(hilo, { de: 'sis', texto: 'Saldo insuficiente (simulado).' });
+    return;
+  }
+  estado.saldo -= monto;
+  const comision = monto * CFG.comisionPct / 100;
+  const trad = monto * CFG.costoRefPct / 100;
+  if (c.confiable && r.nivel === 'ok') estado.marcador.honestas++;
+  mensaje(hilo, { de: 'out', texto: 'Enviaste ' + fmtUSD(monto) + ' a ' + c.nombre + '.' });
+  const porque = verificado ? 'se envió después de verificar' : 'pasó sin fricción';
+  const senales = r.motivos.length ? 'Señales revisadas: ' + r.motivos.join('; ') + '.' : 'Contacto de confianza y monto habitual.';
+  mensaje(hilo, {
+    de: 'plata', tipo: 'recibo', titulo: 'Qué pasó con esta plata',
+    lineas: [
+      'Monto: ' + fmtUSD(monto),
+      'Comisión: ' + fmtUSD(comision) + ' (0,9%)',
+      'Envío tradicional (ref.): ' + fmtUSD(trad),
+      'Ahorro: ' + fmtUSD(trad - comision),
+      'Por qué: ' + porque + '. ' + senales,
+    ],
+  });
+  if (hilo === 'mama') {
+    const codigo = estado.codigo++;
+    estado.cobros.unshift({ monto, codigo, pyg: monto * CFG.pygPorUSD, cobrado: false });
+    mensaje('mama', { de: 'sis', texto: 'Mamá recibió ' + fmtUSD(monto) + '. Código de cobro: ' + codigo + '.' });
+  }
+  registrar('Envío de ' + fmtUSD(monto) + ' a ' + c.nombre + ' (' + (verificado ? 'verificado' : r.nivel) + ')');
+}
+
+/* ===== Jurado en esta pantalla (sin sala) ===== */
+function llegaAlNuevo(texto, monto) {
+  estado.mensajes.nuevo.push({ de: 'in', texto });
+  if (estado.hilo !== 'nuevo') estado.noLeidos.nuevo = true;
+  if (monto) estado.montoPedido = monto;
+  const a = analizarMensaje(texto);
+  if (a.puntos >= 2 || a.pideDinero) {
+    estado.mensajes.nuevo.push({
+      de: 'plata', tipo: 'alerta', nivel: 'aviso',
+      titulo: 'Mensaje de un número nuevo',
+      texto: TEXTO_AVISO_NUEVO,
+      motivos: a.hallazgos.map(h => h.texto), estado: '', resuelto: false,
+    });
+  }
+  registrar('Llegó un mensaje de un número nuevo (' + a.hallazgos.length + ' señales)');
+}
+
+function destacar(sel) {
+  const el = $(sel);
+  if (!el) return;
+  el.classList.add('destacado');
+  setTimeout(() => el.classList.remove('destacado'), 1400);
+}
+
+/* ===== Sala en vivo ===== */
+function enSala() { return !!SALA.cod; }
+function esPresentador() { return SALA.rol === 'presentador'; }
+
+function setSalaEstado(txt) {
+  $('#salaEstado').textContent = txt;
+}
+
+function urlDeSala(cod) {
+  const base = URL_PUBLICA || (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : '');
+  return base ? base + '?sala=' + cod : '';
+}
+
+function mostrarSalaVisual(cod) {
+  const visual = $('#salaVisual');
+  const img = $('#salaQR');
+  img.hidden = true;
+  if (!cod) {
+    visual.hidden = true;
+    $('#salaCodigo').textContent = '';
+    $('#salaLink').textContent = '';
+    return;
+  }
+  const url = urlDeSala(cod);
+  $('#salaCodigo').textContent = cod;
+  $('#salaLink').textContent = url
+    ? 'Link para el jurado: ' + url
+    : 'Falta la URL pública: completá URL_PUBLICA en index.html (ver README).';
+  if (url && typeof qrcode === 'function') {
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      img.src = qr.createDataURL(6, 2);
+      img.hidden = false;
+    } catch (e) {
+      img.hidden = true;
+    }
+  }
+  visual.hidden = !esPresentador();
+}
+
+function aplicarModoJurado() {
+  const juez = SALA.rol === 'jurado';
+  document.body.classList.toggle('modo-jurado', juez);
+  const pideNombre = juez && !SALA.nombre;
+  $('#entradaJurado').hidden = !pideNombre;
+  $('#zonaJuego').hidden = pideNombre;
+  $('#tituloJurado').textContent = enSala() ? 'Sala ' + SALA.cod : 'Jugá de estafador';
+}
+
+function cancelarSuscripcion() {
+  clearTimeout(SALA.timer);
+  clearTimeout(SALA.reintento);
+  SALA.timer = null;
+  SALA.reintento = null;
+  if (SALA.es) SALA.es.close();
+  SALA.es = null;
+  SALA.abierta = false;
+}
+
+function recalcularSala() {
+  SALA.derivada = derivarSala([...SALA.eventos.values()]);
+  const d = SALA.derivada;
+  setSalaEstado('Sala ' + SALA.cod + ' · ' + d.jugadas.length + ' jugadas · ' + d.marcador.pendientes + ' esperando a Lucía');
+  renderTodo();
+}
+
+/* Se suscribe al tema de la sala. ntfy manda el historial completo (since=all) y después lo nuevo;
+   los eventos repetidos se ignoran. */
+function conectarSala(cod) {
+  if (typeof EventSource !== 'function') {
+    setSalaEstado('Este navegador no puede abrir la sala en vivo.');
+    return;
+  }
+  const es = new EventSource(NTFY_BASE + temaDeSala(cod) + '/sse?since=all');
+  SALA.es = es;
+  SALA.abierta = false;
+  setSalaEstado('Conectando con la sala ' + cod + '…');
+  clearTimeout(SALA.timer);
+  SALA.timer = setTimeout(() => {
+    if (SALA.es === es && !SALA.abierta) setSalaEstado('La sala ' + cod + ' no responde. Revisá la conexión a internet.');
+  }, 10000);
+  es.onopen = () => {
+    if (SALA.es !== es) return;
+    SALA.abierta = true;
+    clearTimeout(SALA.timer);
+    recalcularSala();
+  };
+  es.onmessage = (e) => {
+    if (SALA.es !== es) return;
+    if (!sumarEvento(SALA.eventos, leerEnvioNtfy(e.data))) return;
+    recalcularSala();
+  };
+  es.onerror = () => {
+    if (SALA.es !== es) return;
+    SALA.abierta = false;
+    if (es.readyState === EventSource.CLOSED) {
+      // El servidor cerró la conexión (por ejemplo, por un límite de uso): se vuelve a intentar.
+      SALA.es = null;
+      setSalaEstado('Se cortó la sala ' + cod + '. Reintentando…');
+      SALA.reintento = setTimeout(() => { if (SALA.cod === cod) conectarSala(cod); }, 4000);
+    } else {
+      setSalaEstado('Conexión inestable con la sala ' + cod + '. Reconectando…');
+    }
+  };
+}
+
+function suscribirSala(cod) {
+  cancelarSuscripcion();
+  SALA.cod = cod;
+  SALA.eventos = new Map();
+  SALA.derivada = null;
+  SALA.largoChat = 0;
+  conectarSala(cod);
+}
+
+function salirDeSala() {
+  cancelarSuscripcion();
+  SALA.cod = null;
+  SALA.derivada = null;
+  SALA.eventos = new Map();
+  if (SALA.rol === 'presentador') SALA.rol = 'local';
+  estado.mensajes.nuevo = [];
+  mostrarSalaVisual(null);
+  setSalaEstado('Sin sala. El jurado juega en esta misma pantalla o creá una sala nueva.');
+  aplicarModoJurado();
+  renderTodo();
+}
+
+function crearSala() {
+  const cod = codigoSala(aleatorioSala);
+  SALA.rol = 'presentador';
+  suscribirSala(cod);
+  mostrarSalaVisual(cod);
+  aplicarModoJurado();
+  renderTodo();
+}
+
+function retomarSala() {
+  const cod = sanearCodigo($('#salaCodigoInput').value);
+  if (!cod) {
+    setSalaEstado('El código tiene 4 caracteres: letras sin I, L, O o números del 2 al 9.');
+    return;
+  }
+  SALA.rol = 'presentador';
+  suscribirSala(cod);
+  mostrarSalaVisual(cod);
+  aplicarModoJurado();
+  renderTodo();
+}
+
+function entrarJugador() {
+  const nombre = $('#nombreJugador').value.trim().slice(0, 30);
+  if (!nombre) {
+    setSalaEstado('Poné tu nombre o un apodo para entrar.');
+    return;
+  }
+  SALA.nombre = nombre;
+  aplicarModoJurado();
+  renderTodo();
+}
+
+function idEvento() {
+  if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+/* Publica un evento en el tema de ntfy.sh de la sala. Se ve al instante en esta pantalla
+   y se quita si el envío falla. */
+async function escribirEvento(tipo, datos) {
+  if (!enSala()) return false;
+  const sala = SALA.cod;
+  const ev = Object.assign({
+    id: idEvento(),
+    t: Date.now(),
+    tipo,
+    por: esPresentador() ? 'presentador' : 'jurado',
+    nombre: (SALA.nombre || 'Presentador').slice(0, 30),
+  }, datos);
+  const cuerpo = JSON.stringify(ev);
+  if (new TextEncoder().encode(cuerpo).length > 3500) {
+    setSalaEstado('Ese mensaje es demasiado largo para la sala. Acortalo.');
+    return false;
+  }
+  sumarEvento(SALA.eventos, ev);
+  recalcularSala();
+  try {
+    const r = await fetch(NTFY_BASE + temaDeSala(sala), { method: 'POST', body: cuerpo });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return true;
+  } catch (err) {
+    if (SALA.cod !== sala) return false;
+    SALA.eventos.delete(ev.id);
+    recalcularSala();
+    setSalaEstado('No se pudo mandar (' + ((err && err.message) || 'error') + '). Revisá la conexión y probá de nuevo.');
+    return false;
+  }
+}
+
+function mandarMensajeJugador(texto, monto) {
+  const m = Math.round(Number(monto));
+  if (enSala()) {
+    const datos = { texto: String(texto).slice(0, LARGO_TEXTO_MAX) };
+    if (m > 0 && m <= 100000) datos.monto = m;
+    return escribirEvento('msg', datos);
+  }
+  llegaAlNuevo(texto, m > 0 ? m : 0);
+  return Promise.resolve(true);
+}
+
+function intentarPagoJugador(monto) {
+  const m = Math.round(Number(monto));
+  if (enSala()) return escribirEvento('pago', m > 0 && m <= 100000 ? { monto: m } : {});
+  intentarEnvio('nuevo', m > 0 ? m : estado.montoPedido);
+  return Promise.resolve(true);
+}
+
+function decidirSala(jugadaId, accion) {
+  return escribirEvento('dec', { ref: String(jugadaId).slice(0, 40), accion });
+}
+
+function itemSalaAMensaje(it) {
+  if (it.tipo === 'mensaje') return { de: 'in', texto: it.texto };
+  const m = {
+    de: 'plata', tipo: 'alerta', nivel: it.nivel, titulo: it.titulo, texto: it.texto,
+    motivos: it.motivos || [], estado: it.estadoTxt || '', resuelto: !!it.resuelta,
+  };
+  if (!it.resuelta && esPresentador()) {
+    m.acciones = [
+      { t: 'Verificar por llamada (simulado)', principal: true, f: () => decidirSala(it.jugadaId, 'verificar') },
+      { t: 'Cancelar', f: () => decidirSala(it.jugadaId, 'cancelar') },
+    ];
+  } else if (!it.resuelta) {
+    m.estado = 'Esperando la decisión de Lucía…';
+  }
+  return m;
+}
+
+function aplicarSala() {
+  const d = SALA.derivada;
+  estado.mensajes.nuevo = d.chat.map(itemSalaAMensaje);
+  estado.marcador = {
+    frenadas: d.marcador.frenadas,
+    honestas: d.marcador.pasaron,
+    intentos: d.marcador.intentos,
+  };
+  if (d.chat.length > SALA.largoChat && estado.hilo !== 'nuevo') estado.noLeidos.nuevo = true;
+  SALA.largoChat = d.chat.length;
+}
+
+function etiquetaResultado(r) {
+  if (r === 'frenado') return 'frenado por el escudo';
+  if (r === 'pendiente') return 'esperando a Lucía';
+  if (r === 'pasó') return 'pasó (gana el jurado)';
+  return 'sin resultado';
+}
+
+function renderSalaPanel() {
+  const lista = $('#listaJugadas');
+  lista.innerHTML = '';
+  if (!enSala()) {
+    pintarLi(lista, 'Sin sala: el jurado juega en esta misma pantalla.');
+    return;
+  }
+  const d = SALA.derivada;
+  if (!d) {
+    pintarLi(lista, 'Conectando…');
+    return;
+  }
+  const porId = new Map(d.jugadas.map((j) => [j.id, j]));
+  const recientes = d.feed.slice(-15).reverse();
+  if (!recientes.length) pintarLi(lista, 'Todavía no hay jugadas. Escaneen el QR y mandá la primera.');
+  for (const f of recientes) {
+    if (f.tipo === 'msg') {
+      pintarLi(lista, f.nombre + ' le escribió a Lucía: “' + f.texto.slice(0, 120) + '”');
+    } else if (f.tipo === 'pago') {
+      const j = porId.get(f.jugadaId);
+      const li = pintarLi(lista, f.nombre + ' intentó cobrar ' + formatoUSDSala(f.monto) + ' → ' + etiquetaResultado(j ? j.resultado : ''));
+      if (j && j.motivos.length) {
+        const sub = document.createElement('ul');
+        for (const m of j.motivos) pintarLi(sub, m);
+        li.appendChild(sub);
+      }
+    } else if (f.tipo === 'dec') {
+      pintarLi(lista, 'Lucía decidió ' + (f.accion === 'verificar' ? 'verificar y mandar' : 'cancelar'));
+    }
+  }
+}
+
+function arrancar() {
+  const codigo = sanearCodigo(new URLSearchParams(location.search).get('sala'));
+  if (codigo) SALA.rol = 'jurado';
+  aplicarModoJurado();
+  if (codigo) suscribirSala(codigo);
+  else setSalaEstado('Sin sala. Creala para que el jurado juegue desde su celu.');
+  renderTodo();
+}
+
+/* ===== Modo pitch (siempre en esta pantalla, sin tocar la sala) ===== */
+const PASOS = [
+  { t: 'El problema',
+    c: 'Enviar remesas costó en promedio 5,8% en 2023 (dato del Banco Mundial, citado por Mastercard). En USD 200 son unos USD 11,60 que se van en comisiones. Según el brief, el reto sirve “también para quien nunca tuvo banco”.',
+    run: () => { estado.hilo = 'mama'; $('#hoja').classList.add('abierta'); } },
+  { t: 'Lucía manda a su mamá',
+    c: 'Lucía cobra en dólares y manda plata a su mamá. Si la operación es normal, el escudo no molesta.',
+    run: () => { estado.hilo = 'mama'; destacar('#telLucia'); intentarEnvio('mama', 200); $('#hoja').classList.remove('abierta'); } },
+  { t: 'Mamá cobra sin banco',
+    c: 'Mamá no tiene cuenta. Recibe un mensaje simple y cobra en efectivo con un código. Puede escucharlo. Pensado para quien recién empieza con los dólares digitales.',
+    run: () => { destacar('#telMama'); } },
+  { t: 'Llegan las estafas',
+    c: 'Un familiar nuevo pide plata con urgencia. El escudo frena antes de que salga la plata.',
+    run: () => {
+      estado.hilo = 'nuevo';
+      llegaAlNuevo(GUIONES.familiar.texto, GUIONES.familiar.monto);
+      intentarEnvio('nuevo', GUIONES.familiar.monto);
+      destacar('#telLucia');
+    } },
+  { t: 'El agente propone, la persona aprueba',
+    c: 'Plata propone un envío recurrente. Nada se mueve sin la aprobación de Lucía. Según el brief, quedan afuera los agentes autónomos que mueven plata sin que la persona lo decida.',
+    run: () => { estado.hilo = 'plata'; destacar('#telLucia'); } },
+  { t: 'Por qué le sirve a Belo',
+    c: 'Belo presentó su MCP de banca agéntica. Esta capa suma confianza: explica cada movimiento y pide aprobación humana. Detrás de escena está la propuesta de integración, marcada como hipótesis.',
+    run: () => { estado.hilo = 'plata'; } },
+  { t: 'Ahora ustedes',
+    c: 'Escaneen el QR con el celu: ustedes son los estafadores. Ganan si Lucía manda plata. Si el escudo lo frena, gana Lucía. No hace falta cuenta: entran con el QR y un apodo.',
+    run: () => { estado.hilo = 'nuevo'; destacar('#panelJurado'); } },
+];
+
+function irPaso(i) {
+  estado.paso = i;
+  const p = PASOS[i];
+  $('#pitchTitulo').textContent = (i + 1) + '/' + PASOS.length + ' · ' + p.t;
+  $('#pitchTexto').textContent = p.c;
+  $('#btnPitchSig').textContent = i === PASOS.length - 1 ? 'Terminar' : 'Siguiente';
+  p.run();
+  renderTodo();
+}
+
+function abrirPitch() {
+  PITCH_ACTIVO = true;
+  estado = estadoInicial();
+  $('#barraPitch').classList.add('activa');
+  irPaso(0);
+}
+
+function cerrarPitch() {
+  PITCH_ACTIVO = false;
+  $('#barraPitch').classList.remove('activa');
+  estado.paso = -1;
+  renderTodo();
+}
+
+/* ===== Eventos ===== */
+$('#btnAbrirHoja').addEventListener('click', () => {
+  $('#hoja').classList.toggle('abierta');
+  actualizarComparacion();
+});
+$('#montoInput').addEventListener('input', actualizarComparacion);
+$('#btnConfirmar').addEventListener('click', () => {
+  const monto = Number($('#montoInput').value);
+  $('#hoja').classList.remove('abierta');
+  intentarEnvio(estado.hilo, monto);
+  renderTodo();
+});
+
+document.querySelectorAll('[data-guion]').forEach((b) => {
+  b.addEventListener('click', () => {
+    const g = GUIONES[b.dataset.guion];
+    estado.hilo = 'nuevo';
+    mandarMensajeJugador(g.texto, g.monto);
+    renderTodo();
+  });
+});
+$('#btnEnviarLibre').addEventListener('click', () => {
+  const t = $('#estafaLibre').value.trim();
+  if (!t) return;
+  estado.hilo = 'nuevo';
+  mandarMensajeJugador(t, 0);
+  $('#estafaLibre').value = '';
+  renderTodo();
+});
+$('#btnIntentarPagar').addEventListener('click', () => {
+  estado.hilo = 'nuevo';
+  intentarPagoJugador($('#montoJurado').value);
+  renderTodo();
+});
+
+$('#btnEntrar').addEventListener('click', entrarJugador);
+$('#nombreJugador').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrarJugador(); });
+$('#btnCrearSala').addEventListener('click', crearSala);
+$('#btnEntrarPresentador').addEventListener('click', retomarSala);
+$('#salaCodigoInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') retomarSala(); });
+$('#btnCerrarSala').addEventListener('click', salirDeSala);
+
+$('#btnBelo').addEventListener('click', () => {
+  const p = $('#panelBelo');
+  p.hidden = !p.hidden;
+  $('#btnBelo').setAttribute('aria-expanded', String(!p.hidden));
+});
+$('#btnCerrarBelo').addEventListener('click', () => {
+  $('#panelBelo').hidden = true;
+  $('#btnBelo').setAttribute('aria-expanded', 'false');
+});
+
+$('#btnReiniciar').addEventListener('click', () => {
+  if (PITCH_ACTIVO) cerrarPitch();
+  estado = estadoInicial();
+  $('#hoja').classList.remove('abierta');
+  $('#estafaLibre').value = '';
+  renderTodo();
+});
+$('#btnPitch').addEventListener('click', () => { if (!PITCH_ACTIVO) abrirPitch(); });
+$('#btnPitchSig').addEventListener('click', () => {
+  if (estado.paso >= PASOS.length - 1) cerrarPitch();
+  else irPaso(estado.paso + 1);
+});
+$('#btnPitchSalir').addEventListener('click', cerrarPitch);
+
+renderTodo();
+arrancar();
+</script>
+</body>
+</html>
