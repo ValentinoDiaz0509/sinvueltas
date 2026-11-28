@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SinVueltas</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <style>
 :root {
-  --bg: #eef2f4;
+  --bg: #f7f5f0;
   --card: #ffffff;
-  --ink: #0d1b2a;
-  --muted: #5b6b7d;
-  --line: #d3dbe3;
-  --ok: #0f7b5f;
-  --warn: #c2410c;
-  --stop: #b4232f;
-  --sun: #ffc83d;
-  --display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
-  --body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ink: #14211b;
+  --muted: #4a5a52;
+  --line: #d6d9d0;
+  --ok: #0e3b2e;
+  --warn: #b45309;
+  --stop: #c0341d;
+  --sun: #f2b705;
+  --display: "Inter Tight", system-ui, sans-serif;
+  --body: "Inter Tight", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
 }
@@ -173,9 +173,49 @@ body.modo-jurado .bitacora-bloque { display: none; }
   80% { transform: translateX(3px); }
 }
 @keyframes destello {
-  0% { box-shadow: 0 0 0 0 rgba(180, 35, 47, .8); }
-  100% { box-shadow: 0 0 0 28px rgba(180, 35, 47, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(192, 52, 29, .8); }
+  100% { box-shadow: 0 0 0 28px rgba(192, 52, 29, 0); }
 }
+
+/* ---- Rediseño visual: paleta "mercado" + grilla editorial ---- */
+html, body { font-size: 16px; }
+button { border-radius: 10px; }
+button:hover { background: #eef0ea; }
+button.oscuro { background: var(--ok); color: #f7f5f0; box-shadow: 3px 3px 0 var(--ink); }
+button.oscuro:hover { background: #165a46; }
+button.sol { box-shadow: 3px 3px 0 var(--ink); }
+button.hilo.activo { background: var(--ok); border-color: var(--ok); }
+.marca { font-weight: 800; font-size: 34px; letter-spacing: -.045em; color: var(--ok); }
+.marca span { letter-spacing: .1em; }
+.blindaje { background: #fff; }
+.rotulo { font-family: var(--body); font-weight: 600; letter-spacing: .1em; }
+.tel { background: var(--card); border: 2.5px solid var(--ink); border-radius: 38px; padding: 8px; box-shadow: 7px 7px 0 var(--ink); }
+.pantalla { border-radius: 30px; }
+.cab h2, .panel h2, .belo h2 { font-weight: 800; letter-spacing: -.02em; }
+.mensajes { background: #eef0ea; }
+.burbuja.out { background: var(--ok); }
+.alerta { border: 2px solid var(--line); border-left-width: 2px; }
+.alerta.aviso { border-color: var(--muted); }
+.alerta.pausa { border-color: var(--warn); background: #fdf1e2; }
+.alerta.bloqueo { border-color: var(--stop); background: #fde3dc; }
+.alerta.bloqueo h4 { color: #a12a16; font-size: 15px; font-weight: 800; }
+.alerta.bloqueo ul { list-style: none; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.alerta.bloqueo ul li { background: var(--stop); color: #fff; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
+.recibo { background: #dcefe4; border: 2px solid var(--ok); }
+.mensaje-simple { background: #fff6d6; }
+.panel { border-radius: 16px; box-shadow: 6px 6px 0 var(--ink); }
+.franja { height: 8px; background: var(--ok); }
+.marcador { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.marcador div { background: transparent; border-top: 2px solid var(--ink); border-radius: 0; text-align: left; padding: 10px 0 0; }
+.marcador strong { font-family: var(--display); font-weight: 800; font-size: 56px; letter-spacing: -.05em; line-height: .9; color: var(--ok); }
+.ranking li { background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; }
+.ranking li:first-child .rk-nombre { color: var(--ok); font-weight: 800; }
+.rk-fre { background: var(--ok); }
+.rk-int { background: var(--stop); opacity: .55; }
+.sala-bloque, .entrada { background: #fff; border: 2px solid var(--ink); }
+.sala-visual { border: 2px solid var(--ink); }
+.codigo-grande { color: var(--ink); background: var(--sun); border: 2px solid var(--ink); border-radius: 10px; padding: 2px 10px; }
+.barra { background: var(--ok); }
 @media (prefers-reduced-motion: reduce) { .tel.sacudir { animation: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
