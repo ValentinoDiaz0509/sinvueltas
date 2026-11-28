@@ -236,10 +236,11 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
     <h2>Detrás de escena (para Belo)</h2>
     <button class="chico" id="btnCerrarBelo" type="button">Cerrar</button>
   </div>
-  <p class="rotulo">Cómo se enchufaría · propuesta, no implementada</p>
+  <p class="rotulo">Cómo se enchufa · sobre el flujo real de Belo</p>
   <ul>
-    <li>Antes de liberar un envío a un contacto nuevo o con monto inusual, el escudo corre y pide confirmación humana.</li>
-    <li>El agente propone y la persona aprueba. Cada movimiento queda con su explicación.</li>
+    <li>Belo ya mueve plata en dos pasos: el agente pide una cotización y la persona la aprueba con un código que le llega por mail.</li>
+    <li>SinVueltas corre justo antes de ese paso: si el escudo pausa o frena, la cotización no se pide y Lucía ve por qué.</li>
+    <li>Datos reales consultados al conector de Belo: entre cuentas Belo la comisión es 0; a billeteras externas en USDT, USD 1 a 2 según la red.</li>
   </ul>
   <p class="rotulo">Por qué le serviría a Belo · hipótesis a validar, no medidas</p>
   <ul>
@@ -248,7 +249,7 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
   </ul>
   <p class="rotulo">Qué no hace el prototipo</p>
   <ul>
-    <li>No mueve dinero real ni se conecta a Belo: no usamos ninguna API suya.</li>
+    <li>La demo no mueve dinero real: las cifras de Belo se consultaron aparte, en modo solo lectura.</li>
     <li>No opera solo: Lucía siempre aprieta el botón final.</li>
   </ul>
 </div>
@@ -272,10 +273,10 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
               <button class="oscuro" id="btnConfirmar" type="button">Enviar</button>
             </div>
             <div class="comparacion">
-              <div>Comisión (simulada)<strong id="cmpNuestro"></strong></div>
+              <div>Comisión Belo a Belo<strong id="cmpNuestro"></strong></div>
               <div>Envío tradicional (ref.)<strong id="cmpTrad"></strong></div>
             </div>
-            <p class="nota">Referencia: costo promedio de enviar remesas en 2023, 5,8% del monto (Banco Mundial, citado por Mastercard).</p>
+            <p class="nota">Belo a Belo por belotag: comisión 0 y llega en segundos (dato consultado al conector oficial de Belo, 28/11/2026). Referencia tradicional: 5,8% promedio en 2023 (Banco Mundial, citado por Mastercard).</p>
           </div>
           <button class="oscuro" id="btnAbrirHoja" type="button">Enviar USD</button>
         </div>
@@ -378,9 +379,9 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
 <script>
 /* ENGINE START */
 const CFG = {
-  costoRefPct: 5.8, comisionPct: 0.9, pygPorUSD: 7800,
+  costoRefPct: 5.8, comisionPct: 0, pygPorUSD: 7800, rendimientoUSDT: 10,
   enviosPorAnio: 12, ahorroMamaUSD: 50,
-  escalaRiesgo: 10, umbralPausa: 1, umbralBloqueo: 4,
+  escalaRiesgo: 10, umbralPausa: 1, umbralBloqueo: 4, umbralIA: 0.85,
 };
 
 function normalizar(s) {
@@ -433,6 +434,97 @@ function analizarMensaje(texto) {
   };
 }
 
+
+/* IA del escudo: un clasificador Naive Bayes entrenado con ejemplos etiquetados.
+   Complementa las reglas: atrapa estafas escritas de otra forma ("pasame los numeritos").
+   Corre en el navegador, sin mandar los mensajes a ningún servidor. */
+const IA_EJEMPLOS = {
+  estafa: [
+    'pasame el codigo que te llego por sms', 'decime los numeros que te mandaron al celu',
+    'mandame los numeritos que te llegaron', 'necesito que me pases la clave del banco',
+    'te llego un mensaje con numeros pasamelo', 'reenviame el mensaje que te llego recien',
+    'hola ma cambie de numero agendame este', 'mama este es mi numero nuevo guardalo',
+    'se me rompio el celu te escribo de otro', 'perdi el telefono te hablo desde este',
+    'transferime a esta cuenta que la mia no anda', 'deposita en esta cuenta que es de un amigo',
+    'mandame plata ya que estoy en problemas', 'es urgente necesito la plata hoy sin falta',
+    'no le digas a nadie es entre nosotros', 'no me llames que no puedo atender ahora',
+    'para liberar tu premio paga la tasa', 'ganaste un sorteo hace click para cobrar',
+    'tu cuenta se bloquea hoy verifica tus datos', 'soy de soporte necesito validar tu identidad',
+    'abri este link para confirmar el pago', 'te mando un link para que cargues la tarjeta',
+    'estoy varado en la ruta mandame para volver', 'me quede sin bateria mandame a este alias',
+    'te devuelvo manana pero mandame ahora', 'invertí y duplicas tu plata en una semana',
+    'dame los seis digitos que te aparecieron', 'pasame lo que te llego por whatsapp para entrar',
+  ],
+  normal: [
+    'llego todo bien mandame cuando puedas', 'gracias hija ya cobre la plata',
+    'como estas te extrano mucho', 'el domingo hacemos asado en casa',
+    'ya pague la luz con lo que me mandaste', 'avisame cuando salgas del trabajo',
+    'te mando fotos del jardin', 'la abuela pregunta por vos',
+    'este mes te mando lo de siempre', 'compre los remedios gracias',
+    'hoy fui al medico todo bien', 'llamame a la noche cuando puedas',
+    'te paso la receta del guiso', 'se corto la luz pero ya volvio',
+    'el lunes cobro el sueldo te aviso', 'me encanto el regalo',
+    'que lindo dia hace hoy', 'nos vemos en navidad',
+    'te transfiero el viernes como siempre', 'ya guarde los dolares en la app',
+    'gracias por la ayuda con el alquiler', 'mañana voy al mercado temprano',
+    'como te fue en la entrevista', 'te quiero mucho cuidate',
+  ],
+};
+
+function iaTokens(texto) {
+  const palabras = normalizar(texto).replace(/[^a-z0-9ñ ]+/g, ' ').split(/\s+/).filter((w) => w.length > 1);
+  const raices = palabras.map((w) => w.slice(0, 4));
+  const pares = raices.slice(1).map((r, i) => raices[i] + '_' + r);
+  return raices.concat(pares);
+}
+
+const IA_MODELO = (() => {
+  const conteo = { estafa: new Map(), normal: new Map() };
+  const total = { estafa: 0, normal: 0 };
+  const vocab = new Set();
+  for (const clase of ['estafa', 'normal']) {
+    for (const ej of IA_EJEMPLOS[clase]) {
+      for (const t of iaTokens(ej)) {
+        conteo[clase].set(t, (conteo[clase].get(t) || 0) + 1);
+        total[clase]++;
+        vocab.add(t);
+      }
+    }
+  }
+  return { conteo, total, vocab: vocab.size };
+})();
+
+/* Probabilidad (0 a 1) de que el texto sea una estafa, y las palabras que más pesaron. */
+function iaProbEstafa(texto) {
+  const tokens = iaTokens(texto).filter((t) => IA_MODELO.conteo.estafa.has(t) || IA_MODELO.conteo.normal.has(t));
+  if (!tokens.length) return { prob: 0, pistas: [] };
+  const logp = (clase, t) => Math.log(((IA_MODELO.conteo[clase].get(t) || 0) + 1) / (IA_MODELO.total[clase] + IA_MODELO.vocab));
+  let le = 0, ln = 0;
+  const pesos = [];
+  for (const t of tokens) {
+    const a = logp('estafa', t), b = logp('normal', t);
+    le += a; ln += b;
+    if (!t.includes('_')) pesos.push({ t, w: a - b });
+  }
+  const prob = 1 / (1 + Math.exp(ln - le));
+  const pistas = pesos.filter((p) => p.w > 0.5).sort((x, y) => y.w - x.w).slice(0, 3).map((p) => p.t);
+  return { prob, pistas };
+}
+
+/* Explicación en lenguaje simple, armada a partir de las señales que encontró el escudo. */
+function explicarRiesgo(r) {
+  if (r.nivel === 'ok') return 'No vimos nada raro: es un contacto de confianza y un monto habitual.';
+  const ia = r.desglose.find((d) => d.ia);
+  const reglas = r.desglose.filter((d) => !d.ia).map((d) => d.texto.charAt(0).toLowerCase() + d.texto.slice(1));
+  let txt = '';
+  if (reglas.length) txt += 'Ojo: ' + reglas.slice(0, 3).join(', ') + '. ';
+  if (ia) txt += 'Además, la IA encontró que el mensaje se parece a estafas conocidas. ';
+  txt += r.nivel === 'bloqueo'
+    ? 'Así empiezan muchas estafas: no mandes nada y llamá a la persona al número de siempre.'
+    : 'Antes de mandar, confirmá por llamada al número de siempre.';
+  return txt;
+}
+
 /* Nivel según los puntos: 0 sin fricción; desde el umbral de pausa, se pide confirmación; desde el de bloqueo, se frena. */
 function nivelDeRiesgo(puntos) {
   if (puntos >= CFG.umbralBloqueo) return 'bloqueo';
@@ -458,6 +550,14 @@ function evaluarEnvio({ monto, contacto, mensajes }) {
     for (const p of patronesEn(texto)) vistos.set(p.id, p);
   }
   for (const p of vistos.values()) desglose.push({ pts: p.pts, texto: p.texto });
+  if (!vistos.size && mensajes.length) {
+    const mejor = mensajes.map(iaProbEstafa).sort((a, b) => b.prob - a.prob)[0];
+    if (mejor.prob >= CFG.umbralIA) {
+      desglose.push({ pts: 2, ia: true, prob: mejor.prob,
+        texto: 'La IA lo marca: se parece en un ' + Math.round(mejor.prob * 100) + '% a estafas conocidas' +
+          (mejor.pistas.length ? ' (pistas: ' + mejor.pistas.join(', ') + '…)' : '') });
+    }
+  }
   const puntos = desglose.reduce((acc, d) => acc + d.pts, 0);
   return { puntos, nivel: nivelDeRiesgo(puntos), motivos: desglose.map((d) => d.texto), desglose };
 }
@@ -1023,7 +1123,7 @@ function crearPrimeraVez(c, division) {
   b.addEventListener('click', () => cobrar(c, true));
   const expl = document.createElement('p');
   expl.className = 'nota';
-  expl.textContent = 'Quedan en dólares, no en pesos, y los sacás cuando quieras.';
+  expl.textContent = 'Quedan en dólares, no en pesos, y los sacás cuando quieras. En Belo, los dólares digitales hoy rinden hasta ' + CFG.rendimientoUSDT + '% anual (incluye una promoción temporal).';
   bloque.append(rot, b, expl);
   return bloque;
 }
@@ -1056,7 +1156,7 @@ function intentarEnvio(hilo, monto) {
     const m = {
       de: 'plata', tipo: 'alerta', nivel: 'pausa',
       titulo: 'Antes de mandar, confirmemos',
-      texto: 'Vas a mandar ' + fmtUSD(monto) + ' a ' + c.nombre + '. Hay señales que conviene revisar.',
+      texto: 'Vas a mandar ' + fmtUSD(monto) + ' a ' + c.nombre + '. ' + explicarRiesgo(r),
       motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estado: '', resuelto: false,
     };
     m.acciones = [
@@ -1074,7 +1174,7 @@ function intentarEnvio(hilo, monto) {
   const m = {
     de: 'plata', tipo: 'alerta', nivel: 'bloqueo',
     titulo: 'Envío frenado',
-    texto: 'No mandamos ' + fmtUSD(monto) + ' a ' + c.nombre + '. Tiene forma de estafa.',
+    texto: 'No mandamos ' + fmtUSD(monto) + ' a ' + c.nombre + '. ' + explicarRiesgo(r),
     motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estado: 'Bloqueado. No se envió nada.', resuelto: false,
   };
   m.acciones = [
@@ -1104,7 +1204,8 @@ function ejecutarEnvio(hilo, monto, r, verificado) {
     de: 'plata', tipo: 'recibo', titulo: 'Qué pasó con esta plata',
     lineas: [
       'Monto: ' + fmtUSD(monto),
-      'Comisión: ' + fmtUSD(comision) + ' (0,9%)',
+      'Comisión: ' + fmtUSD(comision) + ' (Belo a Belo por belotag)',
+      'Llegada: en segundos, no en días',
       'Envío tradicional (ref.): ' + fmtUSD(trad),
       'Ahorro: ' + fmtUSD(trad - comision),
       'Si hacés ' + CFG.enviosPorAnio + ' envíos así al año, ahorrás ' + fmtUSD(ahorroAnual(monto)) + ' frente al ' + String(CFG.costoRefPct).replace('.', ',') + '% de referencia.',
@@ -1498,10 +1599,10 @@ const PASOS = [
     c: 'Enviar remesas costó en promedio 5,8% en 2023 (dato del Banco Mundial, citado por Mastercard). En USD 200 son unos USD 11,60 que se van en comisiones. Según el brief, el reto sirve “también para quien nunca tuvo banco”.',
     run: () => { estado.hilo = 'mama'; $('#hoja').classList.add('abierta'); } },
   { t: 'Lucía manda a su mamá',
-    c: 'Lucía cobra en dólares y manda plata a su mamá. Si la operación es normal, el escudo no molesta.',
+    c: 'Lucía cobra en dólares y manda USD 200 a su mamá: comisión 0 y llega en segundos. Si la operación es normal, el escudo no molesta.',
     run: () => { estado.hilo = 'mama'; destacar('#telLucia'); intentarEnvio('mama', 200); $('#hoja').classList.remove('abierta'); } },
   { t: 'Mamá cobra sin banco',
-    c: 'Mamá no tiene cuenta. Cobra en efectivo con un código y puede escucharlo. Si recién empieza con dólares digitales, puede elegir “Tu primera vez”: cobra USD 150 y guarda USD 50 en dólares digitales. Lucía, con 12 envíos así al año, ahorra USD 117,60 frente al 5,8% (proyección, con una comisión supuesta de 0,9%).',
+    c: 'Mamá no tiene cuenta. Cobra en efectivo con un código y puede escucharlo. Si recién empieza con dólares digitales, puede elegir “Tu primera vez”: cobra USD 150 y guarda USD 50 en dólares digitales. Lo que guarda le rinde hasta 10% anual en Belo. Lucía, de Belo a Belo, no paga comisión: con 12 envíos así al año se ahorra USD 139,20 frente al 5,8% de referencia, y la plata llega en segundos.',
     run: () => { destacar('#telMama'); } },
   { t: 'Llegan las estafas',
     c: 'Un familiar nuevo pide plata con urgencia. El escudo frena antes de que salga la plata.',

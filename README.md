@@ -59,6 +59,14 @@ La sala usa [ntfy.sh](https://ntfy.sh), un servicio público de mensajes. No hay
 4. Cortá el Wi-Fi un momento: la sala tiene que avisar y reconectarse sola.
 5. Mandá USD 200 a Mamá y elegí **Tu primera vez**: su saldo de ahorro en dólares digitales tiene que pasar a USD 50.
 
+## IA del escudo
+
+Además de las reglas, el escudo usa un clasificador Naive Bayes entrenado con ejemplos etiquetados de estafas y de mensajes normales. Corre en el navegador: los mensajes no salen a ningún servidor. Atrapa estafas escritas de otra forma, como «pasame los numeritos que te aparecieron», y suma 2 puntos solo cuando las reglas no vieron nada, para no contar doble. Cada alerta se explica en lenguaje simple.
+
+## Datos reales de Belo
+
+Consultados en modo solo lectura al conector oficial de Belo (28/11/2026): entre cuentas Belo la comisión es 0; a billeteras externas en USDT, USD 1 a 2 según la red; los dólares digitales rinden hasta 10% anual (incluye una promoción temporal).
+
 ## Reglas del escudo
 
 Cada envío suma puntos. Los mensajes del hilo se revisan con patrones, y cada patrón suma una sola vez por envío.

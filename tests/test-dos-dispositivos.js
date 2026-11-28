@@ -190,7 +190,7 @@ const riesgos = (w) => [...w.document.querySelectorAll('#mensajes .riesgo b')].m
   ok('a Mamá le llegan USD 200 con la opción Tu primera vez', !!dividir && !!P.document.querySelector('#cobros .primera-vez'));
   ok('el cobro en efectivo se llama Cobrar todo en efectivo', !!botonQue(P, '#cobros button', 'Cobrar todo en efectivo'));
   ok('el recibo muestra el ahorro anual frente al 5,8%',
-    txt(P, '#mensajes').includes('12 envíos así al año') && txt(P, '#mensajes').includes('USD 117,60') &&
+    txt(P, '#mensajes').includes('12 envíos así al año') && txt(P, '#mensajes').includes('USD 139,20') &&
     txt(P, '#mensajes').includes('frente al 5,8% de referencia'), txt(P, '#mensajes').slice(-200));
   if (dividir) dividir.click();
   await esperar(10);
