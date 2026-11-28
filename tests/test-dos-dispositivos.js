@@ -180,21 +180,21 @@ const riesgos = (w) => [...w.document.querySelectorAll('#mensajes .riesgo b')].m
     filas(P).join('|') === 'Ana: 2 intentos · 1 frenado' && filas(J).join('|') === 'Ana: 2 intentos · 1 frenado',
     filas(P).join('|') + ' / ' + filas(J).join('|'));
 
-  // 4b) Lucía le manda USD 200 a Mamá; Mamá cobra USD 150 y guarda USD 50 en dólares digitales
+  // 4b) Lucía le manda USD 200 a Mamá; Mamá retira USD 150 y ahorra USD 50 en USDT
   [...P.document.querySelectorAll('#hilos button')].find((b) => b.textContent.includes('Mamá')).click();
   await esperar(10);
-  ok('Mamá arranca con USD 0 ahorrados', txt(P, '#saldoMama') === 'Ahorro en dólares digitales: USD 0', txt(P, '#saldoMama'));
+  ok('Mamá arranca con USD 0 ahorrados', txt(P, '#saldoMama') === 'Ahorro en USDT: USD 0 · rinde hasta 10% anual', txt(P, '#saldoMama'));
   $(P, '#btnConfirmar').click();
   await esperar(20);
-  const dividir = botonQue(P, '#cobros button', 'Cobrar USD 150 y guardar USD 50');
+  const dividir = botonQue(P, '#cobros button', 'Retirar USD 150 y ahorrar USD 50 en USDT');
   ok('a Mamá le llegan USD 200 con la opción Tu primera vez', !!dividir && !!P.document.querySelector('#cobros .primera-vez'));
-  ok('el cobro en efectivo se llama Cobrar todo en efectivo', !!botonQue(P, '#cobros button', 'Cobrar todo en efectivo'));
+  ok('el retiro en efectivo se llama Retirar todo en efectivo', !!botonQue(P, '#cobros button', 'Retirar todo en efectivo'));
   ok('el recibo muestra el ahorro anual frente al 5,8%',
-    txt(P, '#mensajes').includes('12 envíos así al año') && txt(P, '#mensajes').includes('USD 117,60') &&
+    txt(P, '#mensajes').includes('12 envíos así al año') && txt(P, '#mensajes').includes('USD 139,20') &&
     txt(P, '#mensajes').includes('frente al 5,8% de referencia'), txt(P, '#mensajes').slice(-200));
   if (dividir) dividir.click();
   await esperar(10);
-  ok('Mamá guarda USD 50 y su saldo lo muestra', txt(P, '#saldoMama') === 'Ahorro en dólares digitales: USD 50', txt(P, '#saldoMama'));
+  ok('Mamá guarda USD 50 y su saldo lo muestra', txt(P, '#saldoMama') === 'Ahorro en USDT: USD 50 · rinde hasta 10% anual', txt(P, '#saldoMama'));
   ok('la opción desaparece después de cobrar', !P.document.querySelector('#cobros .primera-vez'));
 
   // 5) Un envío que falla no deja un mensaje fantasma

@@ -9,7 +9,7 @@ Prototipo para el reto **Plata sin fronteras** de Belo, en la Hackathon 30X Novi
 
 ## Idea
 
-Lucía es freelancer en Buenos Aires y cobra en dólares. Manda plata a su mamá, que vive en Asunción y no tiene cuenta bancaria. El prototipo muestra dos cosas:
+Lucía es freelancer en Buenos Aires y cobra en dólares. Manda plata a su mamá, que vive en Asunción y no tiene cuenta bancaria: recibe en su cuenta Belo, en USDT. El prototipo muestra dos cosas:
 
 1. **Un escudo que frena estafas sin frenar los envíos normales.** Además, explica en lenguaje simple qué pasó con cada movimiento.
 2. **Un modo estafador jugable.** El jurado escanea un QR, entra con un apodo y maneja a un estafador contra el celular de Lucía.
@@ -57,7 +57,15 @@ La sala usa [ntfy.sh](https://ntfy.sh), un servicio público de mensajes. No hay
 2. Escaneá el QR con otro celu, poné un apodo y mandá una estafa: tiene que aparecer en el presentador en pocos segundos y sacudir el celu de Lucía.
 3. Probá una pausa antes de mandar cualquier mensaje: un pago a un contacto nuevo con el chat limpio. Si antes llegó un mensaje de estafa, el escudo ya tiene señales y el pago se frena. Resolvé la pausa con **Verificar** o **Cancelar**.
 4. Cortá el Wi-Fi un momento: la sala tiene que avisar y reconectarse sola.
-5. Mandá USD 200 a Mamá y elegí **Tu primera vez**: su saldo de ahorro en dólares digitales tiene que pasar a USD 50.
+5. Mandá USD 200 a Mamá y elegí **Tu primera vez**: su ahorro en USDT tiene que pasar a USD 50.
+
+## IA del escudo
+
+Además de las reglas, el escudo usa un clasificador Naive Bayes entrenado con ejemplos etiquetados de estafas y de mensajes normales. Corre en el navegador: los mensajes no salen a ningún servidor. Atrapa estafas escritas de otra forma, como «pasame los numeritos que te aparecieron», y suma 2 puntos solo cuando las reglas no vieron nada, para no contar doble. Cada alerta se explica en lenguaje simple.
+
+## Datos reales de Belo
+
+Consultados en modo solo lectura al conector oficial de Belo (28/11/2026): entre cuentas Belo la comisión es 0; a billeteras externas en USDT, USD 1 a 2 según la red; los dólares digitales rinden hasta 10% anual (incluye una promoción temporal).
 
 ## Reglas del escudo
 
@@ -89,7 +97,7 @@ La **barra de riesgo** va de 0 a 10 puntos: la zona verde es 0 puntos, la ámbar
 
 ## Mamá: «Tu primera vez» y el ahorro anual
 
-- Cuando Lucía le manda más de USD 50, Mamá puede **cobrar todo en efectivo** o elegir **Tu primera vez**: cobra USD 150 y guarda USD 50 en dólares digitales. Lo guardado suma en su saldo de ahorro.
+- Cuando Lucía le manda más de USD 50, Mamá recibe en USDT y puede **retirar todo en efectivo** o elegir **Tu primera vez**: retira USD 150 y ahorra USD 50 en USDT, que en Belo rinde hasta 10% anual. Lo guardado suma en su saldo de ahorro.
 - La explicación dice que quedan en dólares, no en pesos, y que los saca cuando quiera. No decimos que «no pierden valor»: los dólares digitales pueden tener riesgos (algunas stablecoins se apartan del dólar) y el prototipo no los simula.
 - En el recibo de Lucía, el ahorro anual es 12 veces el ahorro de ese envío: 12 × (5,8% − 0,9%) del monto. Supone envíos iguales: es una proyección, no un dato real.
 

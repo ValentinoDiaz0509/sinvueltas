@@ -160,9 +160,16 @@ const Pz = derivarSala([pago('pz', 1, 100)]).chat.find((x) => x.jugadaId === 'pz
 ok('una pausa en la sala trae puntos y desglose para la barra', Pz.puntos === 2 && Pz.desglose.length === 1);
 
 // 9) Mamá: ahorro anual de Lucía y la opción "Tu primera vez"
-ok('un envío de USD 200 ahorra USD 9,80 frente al 5,8%', ahorroEnvio(200) === 9.8, String(ahorroEnvio(200)));
-ok('12 envíos de USD 200 ahorran USD 117,60 al año', ahorroAnual(200) === 117.6, String(ahorroAnual(200)));
-ok('el ahorro anual escala con el monto', ahorroAnual(100) === 58.8, String(ahorroAnual(100)));
+ok('un envío de USD 200 Belo a Belo ahorra USD 11,60 frente al 5,8%', ahorroEnvio(200) === 11.6, String(ahorroEnvio(200)));
+ok('12 envíos de USD 200 ahorran USD 139,20 al año', ahorroAnual(200) === 139.2, String(ahorroAnual(200)));
+ok('el ahorro anual escala con el monto', ahorroAnual(100) === 69.6, String(ahorroAnual(100)));
+// IA del escudo
+const ev = (txt) => evaluarEnvio({ monto: 100, contacto: nuevo, mensajes: [txt] });
+const disfrazada = ev('dale ma pasame los numeritos que te aparecieron');
+ok('la IA atrapa una estafa que las reglas no ven', disfrazada.desglose.some((d) => d.ia), JSON.stringify(disfrazada.desglose));
+ok('la IA no marca un mensaje normal de Mamá', !evaluarEnvio({ monto: 100, contacto: mama, mensajes: [HOLA_MAMA, 'gracias hija ya cobre, te quiero'] }).desglose.some((d) => d.ia));
+ok('con Mamá y un chat normal el envío sigue sin fricción', evaluarEnvio({ monto: 200, contacto: mama, mensajes: [HOLA_MAMA, 'el domingo hacemos asado'] }).nivel === 'ok');
+ok('si las reglas ya vieron algo, la IA no suma doble', !evaluarEnvio({ monto: 300, contacto: nuevo, mensajes: [S1] }).desglose.some((d) => d.ia));
 ok('Mamá cobra USD 150 y guarda USD 50 de un envío de USD 200',
   JSON.stringify(dividirCobro(200)) === JSON.stringify({ efectivo: 150, ahorro: 50 }));
 ok('sin opción de ahorro para montos de USD 50 o menos', dividirCobro(50) === null && dividirCobro(30) === null);
