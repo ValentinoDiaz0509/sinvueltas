@@ -290,7 +290,7 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
       <div class="pantalla">
         <div class="cab">
           <h2>Mamá</h2>
-          <p>Sin cuenta bancaria · cobra en efectivo</p>
+          <p>Sin cuenta bancaria · recibe en Belo, en USDT</p>
           <div class="saldo" id="saldoMama"></div>
         </div>
         <div class="cobros" id="cobros"></div>
@@ -379,7 +379,7 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
 <script>
 /* ENGINE START */
 const CFG = {
-  costoRefPct: 5.8, comisionPct: 0, pygPorUSD: 7800, rendimientoUSDT: 10,
+  costoRefPct: 5.8, comisionPct: 0, rendimientoUSDT: 10,
   enviosPorAnio: 12, ahorroMamaUSD: 50,
   escalaRiesgo: 10, umbralPausa: 1, umbralBloqueo: 4, umbralIA: 0.85,
 };
@@ -780,7 +780,6 @@ const NTFY_BASE = 'https://ntfy.sh/';
 /* ===== Helpers ===== */
 const $ = (sel) => document.querySelector(sel);
 const fmtUSD = (n) => 'USD ' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtPYG = (n) => '₲ ' + Math.round(n).toLocaleString('es-AR');
 const hora = () => new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 const aleatorioSala = (n) => {
   const c = window.crypto;
@@ -1039,11 +1038,11 @@ function crearRecibo(m) {
 function renderCobros() {
   const cont = $('#cobros');
   cont.innerHTML = '';
-  $('#saldoMama').textContent = 'Ahorro en dólares digitales: ' + usdCorto(ahorroMama());
+  $('#saldoMama').textContent = 'Ahorro en USDT: ' + usdCorto(ahorroMama()) + ' · rinde hasta ' + CFG.rendimientoUSDT + '% anual';
   if (!estado.cobros.length) {
     const p = document.createElement('p');
     p.className = 'vacio';
-    p.textContent = 'Todavía no llegó nada. Cuando Lucía mande plata, acá aparece el código para cobrar en efectivo.';
+    p.textContent = 'Todavía no llegó nada. Cuando Lucía mande plata, acá aparece en su cuenta Belo, en USDT.';
     cont.appendChild(p);
     return;
   }
@@ -1052,8 +1051,8 @@ function renderCobros() {
     card.className = 'cobro';
     const t = document.createElement('div');
     t.style.fontWeight = '700';
-    t.textContent = 'Te llegaron ' + fmtUSD(c.monto);
-    const textoMensaje = 'Lucía te mandó ' + Math.round(c.monto) + ' dólares. Mostrá el código ' + c.codigo + ' en el punto de cobro.';
+    t.textContent = 'Te llegaron ' + usdCorto(c.monto) + ' en USDT';
+    const textoMensaje = 'Lucía te mandó ' + Math.round(c.monto) + ' dólares digitales a tu cuenta Belo. Si querés retirar efectivo, mostrá el código ' + c.codigo + ' en el punto de cobro.';
     const msg = document.createElement('p');
     msg.className = 'mensaje-simple';
     msg.textContent = textoMensaje;
@@ -1062,7 +1061,7 @@ function renderCobros() {
     code.textContent = String(c.codigo);
     const pyg = document.createElement('div');
     pyg.className = 'nota';
-    pyg.textContent = 'Equivale a ' + fmtPYG(c.pyg) + ' (tipo de cambio simulado)';
+    pyg.textContent = 'Un USDT vale un dólar. Lo que no retires queda guardado y rinde.';
     const fila = document.createElement('div');
     fila.className = 'fila';
     const oir = document.createElement('button');
@@ -1074,7 +1073,7 @@ function renderCobros() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'oscuro chico';
-    b.textContent = c.cobrado ? 'Cobrado en efectivo' : 'Cobrar todo en efectivo';
+    b.textContent = c.cobrado ? 'Retirado en efectivo' : 'Retirar todo en efectivo';
     b.disabled = !!c.cobrado;
     b.addEventListener('click', () => cobrar(c, false));
     fila.append(oir, b);
@@ -1082,7 +1081,7 @@ function renderCobros() {
     if (c.cobrado && c.ahorro) {
       const res = document.createElement('p');
       res.className = 'nota';
-      res.textContent = 'Cobró ' + usdCorto(c.efectivo) + ' en efectivo y guardó ' + usdCorto(c.ahorro) + ' en dólares digitales.';
+      res.textContent = 'Retiró ' + usdCorto(c.efectivo) + ' en efectivo y dejó ' + usdCorto(c.ahorro) + ' ahorrados en USDT.';
       card.appendChild(res);
     }
     const division = c.cobrado ? null : dividirCobro(c.monto);
@@ -1097,8 +1096,7 @@ function cobrar(c, conAhorro) {
   c.cobrado = true;
   c.efectivo = division ? division.efectivo : c.monto;
   c.ahorro = division ? division.ahorro : 0;
-  c.pyg = c.efectivo * CFG.pygPorUSD;
-  const cobro = 'Mamá cobró ' + fmtUSD(c.efectivo) + ' con el código ' + c.codigo;
+    const cobro = 'Mamá cobró ' + fmtUSD(c.efectivo) + ' con el código ' + c.codigo;
   registrar(c.ahorro ? cobro + ' y guardó ' + fmtUSD(c.ahorro) + ' en dólares digitales' : cobro);
   renderTodo();
 }
@@ -1119,11 +1117,11 @@ function crearPrimeraVez(c, division) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'sol chico';
-  b.textContent = 'Cobrar ' + usdCorto(division.efectivo) + ' y guardar ' + usdCorto(division.ahorro) + ' en dólares digitales';
+  b.textContent = 'Retirar ' + usdCorto(division.efectivo) + ' y ahorrar ' + usdCorto(division.ahorro) + ' en USDT';
   b.addEventListener('click', () => cobrar(c, true));
   const expl = document.createElement('p');
   expl.className = 'nota';
-  expl.textContent = 'Quedan en dólares, no en pesos, y los sacás cuando quieras. En Belo, los dólares digitales hoy rinden hasta ' + CFG.rendimientoUSDT + '% anual (incluye una promoción temporal).';
+  expl.textContent = 'Quedan en dólares, no en la moneda local, y los sacás cuando quieras. En Belo, el USDT hoy rinde hasta ' + CFG.rendimientoUSDT + '% anual (incluye una promoción temporal).';
   bloque.append(rot, b, expl);
   return bloque;
 }
@@ -1214,8 +1212,8 @@ function ejecutarEnvio(hilo, monto, r, verificado) {
   });
   if (hilo === 'mama') {
     const codigo = estado.codigo++;
-    estado.cobros.unshift({ monto, codigo, pyg: monto * CFG.pygPorUSD, cobrado: false });
-    mensaje('mama', { de: 'sis', texto: 'Mamá recibió ' + fmtUSD(monto) + '. Código de cobro: ' + codigo + '.' });
+    estado.cobros.unshift({ monto, codigo, cobrado: false });
+    mensaje('mama', { de: 'sis', texto: 'Mamá recibió ' + fmtUSD(monto) + ' en USDT en su cuenta Belo. Código para retirar efectivo: ' + codigo + '.' });
   }
   registrar('Envío de ' + fmtUSD(monto) + ' a ' + c.nombre + ' (' + (verificado ? 'verificado' : r.nivel) + ')');
 }
@@ -1602,7 +1600,7 @@ const PASOS = [
     c: 'Lucía cobra en dólares y manda USD 200 a su mamá: comisión 0 y llega en segundos. Si la operación es normal, el escudo no molesta.',
     run: () => { estado.hilo = 'mama'; destacar('#telLucia'); intentarEnvio('mama', 200); $('#hoja').classList.remove('abierta'); } },
   { t: 'Mamá cobra sin banco',
-    c: 'Mamá no tiene cuenta. Cobra en efectivo con un código y puede escucharlo. Si recién empieza con dólares digitales, puede elegir “Tu primera vez”: cobra USD 150 y guarda USD 50 en dólares digitales. Lo que guarda le rinde hasta 10% anual en Belo. Lucía, de Belo a Belo, no paga comisión: con 12 envíos así al año se ahorra USD 139,20 frente al 5,8% de referencia, y la plata llega en segundos.',
+    c: 'Mamá no tiene banco: recibe en su cuenta Belo, en USDT, y puede escuchar el aviso. Con “Tu primera vez” retira USD 150 en efectivo y ahorra USD 50 en USDT. Lo que guarda le rinde hasta 10% anual en Belo. Lucía, de Belo a Belo, no paga comisión: con 12 envíos así al año se ahorra USD 139,20 frente al 5,8% de referencia, y la plata llega en segundos.',
     run: () => { destacar('#telMama'); } },
   { t: 'Llegan las estafas',
     c: 'Un familiar nuevo pide plata con urgencia. El escudo frena antes de que salga la plata.',
