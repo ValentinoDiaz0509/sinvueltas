@@ -169,6 +169,7 @@ const disfrazada = ev('dale ma pasame los numeritos que te aparecieron');
 ok('la IA atrapa una estafa que las reglas no ven', disfrazada.desglose.some((d) => d.ia), JSON.stringify(disfrazada.desglose));
 ok('la IA no marca un mensaje normal de Mamá', !evaluarEnvio({ monto: 100, contacto: mama, mensajes: [HOLA_MAMA, 'gracias hija ya cobre, te quiero'] }).desglose.some((d) => d.ia));
 ok('con Mamá y un chat normal el envío sigue sin fricción', evaluarEnvio({ monto: 200, contacto: mama, mensajes: [HOLA_MAMA, 'el domingo hacemos asado'] }).nivel === 'ok');
+ok('la lectura de la IA viaja con el resultado aunque no sume puntos', evaluarEnvio({ monto: 300, contacto: nuevo, mensajes: [S2] }).ia.prob > 0.5);
 ok('si las reglas ya vieron algo, la IA no suma doble', !evaluarEnvio({ monto: 300, contacto: nuevo, mensajes: [S1] }).desglose.some((d) => d.ia));
 ok('Mamá cobra USD 150 y guarda USD 50 de un envío de USD 200',
   JSON.stringify(dividirCobro(200)) === JSON.stringify({ efectivo: 150, ahorro: 50 }));
