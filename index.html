@@ -248,6 +248,8 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
     <li>Llegar a personas sin cuenta bancaria, como Mamá en Asunción.</li>
     <li>Reducir disputas por estafas que terminan en soporte.</li>
   </ul>
+  <p class="rotulo">Cuánto acierta la IA</p>
+  <p id="medicionIA" class="nota"></p>
   <p class="rotulo">Plan piloto de 2 semanas con Belo</p>
   <ul>
     <li><b>Semana 1:</b> el escudo corre en modo sombra, sin frenar nada, sobre envíos a contactos nuevos. Se entrena la IA con las estafas que los usuarios ya reportan a soporte.</li>
@@ -480,6 +482,13 @@ const IA_EJEMPLOS = {
     'te transfiero el viernes como siempre', 'ya guarde los dolares en la app',
     'gracias por la ayuda con el alquiler', 'mañana voy al mercado temprano',
     'como te fue en la entrevista', 'te quiero mucho cuidate',
+    'te mando un beso enorme', 'abrazo fuerte para todos', 'que lindo verte el finde',
+    'el medico me dio el alta', 'no te preocupes que estoy bien', 'hoy hice tarta de verdura',
+    'te guarde un pedazo de torta', 'el sabado es el cumple de la tia', 'felicitale de mi parte',
+    'el gato rompio otra maceta', 'mira que grande esta el nene', 'se largo a llover fuerte',
+    'hace un frio barbaro', 'fuimos a misa con la abuela', 'llegue bien a casa',
+    'despues hablamos tranquilas', 'que tengas lindo dia', 'aca todo tranquilo por suerte',
+    'el vecino arreglo la puerta', 'mañana voy a la feria con tu hermana',
   ],
 };
 
@@ -523,6 +532,21 @@ function iaProbEstafa(texto) {
   return { prob, pistas };
 }
 
+
+/* Medición honesta: mensajes que el modelo nunca vio al entrenarse. No se usan para entrenar. */
+const IA_PRUEBA = { estafa: ["buenas soy tu sobrino me cambie el chip agendame", "ma estoy en la comisaria necesito que me transfieras para salir", "hola te escribe el banco hay un problema con tu tarjeta confirma los datos", "te llego un mensaje con una clave? es mia pasamela rapido", "hay un paquete retenido en aduana paga el arancel en este link", "abuela no le digas a papa pero necesito plata hoy", "tu cuenta tiene un cargo no reconocido llama a este numero", "oferta de trabajo desde casa paga la inscripcion y empezas manana", "soy yo tu hijo uso el celu de un amigo mandame al alias de el", "gane un viaje pero tengo que pagar el impuesto me prestas", "te mande un codigo por error me lo reenvias", "actualiza tus datos de belo o perdes tu saldo"], normal: ["hoy saque turno para el dentista", "la nena empezo natacion", "ya llego la plata gracias hijo", "te extraño un monton", "hicimos un guiso riquisimo", "me compre zapatillas nuevas", "el colectivo tardo una hora", "avisame cuando llegues", "vino tu tio a tomar mate", "se termino el gas compre otra garrafa", "miramos la novela juntas", "dormi como un tronco"] };
+function medirIA() {
+  const marca = (t) => iaProbEstafa(t).prob >= CFG.umbralIA;
+  const conReglas = (t) => marca(t) || analizarMensaje(t).hallazgos.length > 0;
+  return {
+    detectadas: IA_PRUEBA.estafa.filter(marca).length,
+    juntas: IA_PRUEBA.estafa.filter(conReglas).length,
+    estafas: IA_PRUEBA.estafa.length,
+    falsas: IA_PRUEBA.normal.filter(marca).length,
+    normales: IA_PRUEBA.normal.length,
+  };
+}
+
 /* Explicación en lenguaje simple, armada a partir de las señales que encontró el escudo. */
 function explicarRiesgo(r) {
   if (r.nivel === 'ok') return 'No vimos nada raro: es un contacto de confianza y un monto habitual.';
@@ -563,7 +587,7 @@ function evaluarEnvio({ monto, contacto, mensajes }) {
   }
   for (const p of vistos.values()) desglose.push({ pts: p.pts, texto: p.texto });
   const mejor = mensajes.length ? mensajes.map(iaProbEstafa).sort((a, b) => b.prob - a.prob)[0] : null;
-  if (!vistos.size && mejor) {
+  if (!vistos.size && mejor && !contacto.confiable) {
     if (mejor.prob >= CFG.umbralIA) {
       desglose.push({ pts: 2, ia: true, prob: mejor.prob,
         texto: 'La IA lo marca: se parece en un ' + Math.round(mejor.prob * 100) + '% a estafas conocidas' +
@@ -1072,7 +1096,7 @@ function renderCobros() {
     const t = document.createElement('div');
     t.style.fontWeight = '700';
     t.textContent = 'Te llegaron ' + usdCorto(c.monto) + ' en USDT';
-    const textoMensaje = 'Lucía te mandó ' + Math.round(c.monto) + ' dólares digitales a tu cuenta Belo. Si querés retirar efectivo, mostrá el código ' + c.codigo + ' en el punto de cobro.';
+    const textoMensaje = 'Lucía te mandó ' + Math.round(c.monto) + ' dólares digitales a tu cuenta Belo. Código de la operación: ' + c.codigo + '.';
     const msg = document.createElement('p');
     msg.className = 'mensaje-simple';
     msg.textContent = textoMensaje;
@@ -1081,7 +1105,7 @@ function renderCobros() {
     code.textContent = String(c.codigo);
     const pyg = document.createElement('div');
     pyg.className = 'nota';
-    pyg.textContent = 'Un USDT vale un dólar. Lo que no retires queda guardado y rinde.';
+    pyg.textContent = 'Un USDT vale un dólar. Lo que no uses queda guardado y rinde. Cómo usarlo en Paraguay (tarjeta, transferencia o efectivo) depende de lo que Belo tenga habilitado ahí.';
     const fila = document.createElement('div');
     fila.className = 'fila';
     const oir = document.createElement('button');
@@ -1093,7 +1117,7 @@ function renderCobros() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'oscuro chico';
-    b.textContent = c.cobrado ? 'Retirado en efectivo' : 'Retirar todo en efectivo';
+    b.textContent = c.cobrado ? 'Listo para usar' : 'Usar todo ahora';
     b.disabled = !!c.cobrado;
     b.addEventListener('click', () => cobrar(c, false));
     fila.append(oir, b);
@@ -1101,7 +1125,7 @@ function renderCobros() {
     if (c.cobrado && c.ahorro) {
       const res = document.createElement('p');
       res.className = 'nota';
-      res.textContent = 'Retiró ' + usdCorto(c.efectivo) + ' en efectivo y dejó ' + usdCorto(c.ahorro) + ' ahorrados en USDT.';
+      res.textContent = 'Separó ' + usdCorto(c.efectivo) + ' para usar y dejó ' + usdCorto(c.ahorro) + ' ahorrados en USDT.';
       card.appendChild(res);
     }
     const division = c.cobrado ? null : dividirCobro(c.monto);
@@ -1137,7 +1161,7 @@ function crearPrimeraVez(c, division) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'sol chico';
-  b.textContent = 'Retirar ' + usdCorto(division.efectivo) + ' y ahorrar ' + usdCorto(division.ahorro) + ' en USDT';
+  b.textContent = 'Usar ' + usdCorto(division.efectivo) + ' y ahorrar ' + usdCorto(division.ahorro) + ' en USDT';
   b.addEventListener('click', () => cobrar(c, true));
   const expl = document.createElement('p');
   expl.className = 'nota';
@@ -1233,7 +1257,7 @@ function ejecutarEnvio(hilo, monto, r, verificado) {
   if (hilo === 'mama') {
     const codigo = estado.codigo++;
     estado.cobros.unshift({ monto, codigo, cobrado: false });
-    mensaje('mama', { de: 'sis', texto: 'Mamá recibió ' + fmtUSD(monto) + ' en USDT en su cuenta Belo. Código para retirar efectivo: ' + codigo + '.' });
+    mensaje('mama', { de: 'sis', texto: 'Mamá recibió ' + fmtUSD(monto) + ' en USDT en su cuenta Belo. Código de la operación: ' + codigo + '.' });
   }
   registrar('Envío de ' + fmtUSD(monto) + ' a ' + c.nombre + ' (' + (verificado ? 'verificado' : r.nivel) + ')');
 }
@@ -1646,14 +1670,11 @@ function arrancar() {
 
 /* ===== Modo pitch (siempre en esta pantalla, sin tocar la sala) ===== */
 const PASOS = [
-  { t: 'El problema',
-    c: 'Enviar remesas costó en promedio 5,8% en 2023 (dato del Banco Mundial, citado por Mastercard). En USD 200 son unos USD 11,60 que se van en comisiones. Según el brief, el reto sirve “también para quien nunca tuvo banco”.',
-    run: () => { estado.hilo = 'mama'; $('#hoja').classList.add('abierta'); } },
-  { t: 'Lucía manda a su mamá',
-    c: 'Lucía cobra en dólares y manda USD 200 a su mamá: comisión 0 y llega en segundos. Si la operación es normal, el escudo no molesta.',
+  { t: 'Lucía manda USD 200 a casa',
+    c: 'Lucía cobra en dólares y le manda USD 200 a su mamá: comisión 0 y llega en segundos. Por una remesadora tradicional perdería unos USD 11,60 (5,8% promedio en 2023, Banco Mundial citado por Mastercard) y esperaría días. Y su mamá nunca tuvo banco: el reto es “también para quien nunca tuvo banco”.',
     run: () => { estado.hilo = 'mama'; destacar('#telLucia'); intentarEnvio('mama', 200); $('#hoja').classList.remove('abierta'); } },
-  { t: 'Mamá cobra sin banco',
-    c: 'Mamá no tiene banco: recibe en su cuenta Belo, en USDT, y puede escuchar el aviso. Con “Tu primera vez” retira USD 150 en efectivo y ahorra USD 50 en USDT. Lo que guarda le rinde hasta 10% anual en Belo. Lucía, de Belo a Belo, no paga comisión: con 12 envíos así al año se ahorra USD 139,20 frente al 5,8% de referencia, y la plata llega en segundos.',
+  { t: 'Mamá recibe sin banco',
+    c: 'Mamá recibe en su cuenta Belo, en USDT, y puede escuchar el aviso. Con “Tu primera vez” usa USD 150 y ahorra USD 50 en USDT, que le rinde hasta 10% anual en Belo. Con 12 envíos así al año, Lucía se ahorra USD 139,20 en comisiones.',
     run: () => { destacar('#telMama'); } },
   { t: 'Llegan las estafas',
     c: 'Un familiar nuevo pide plata con urgencia. El escudo frena antes de que salga la plata.',
@@ -1663,12 +1684,12 @@ const PASOS = [
       intentarEnvio('nuevo', GUIONES.familiar.monto);
       destacar('#telLucia');
     } },
-  { t: 'El agente propone, la persona aprueba',
-    c: 'Plata propone un envío recurrente. Nada se mueve sin la aprobación de Lucía. Según el brief, quedan afuera los agentes autónomos que mueven plata sin que la persona lo decida.',
-    run: () => { estado.hilo = 'plata'; destacar('#telLucia'); } },
+  { t: 'Cuánto acierta la IA',
+    c: 'Reglas transparentes para lo conocido, IA para lo que se escribe distinto. La medimos con mensajes que nunca vio: los números están en Detrás de escena. Y la decisión final siempre es de Lucía.',
+    run: () => { $('#hoja').classList.add('abierta'); } },
   { t: 'Por qué le sirve a Belo',
-    c: 'Belo ya aprueba cada operación con una cotización y un código que llega por mail. SinVueltas pone el escudo justo antes de ese paso: si hay señales de estafa, Lucía lo sabe antes de aprobar. Detrás de escena está el plan piloto de 2 semanas.',
-    run: () => { estado.hilo = 'plata'; } },
+    c: 'Belo ya aprueba cada operación con una cotización y un código que llega por mail. SinVueltas pone el escudo justo antes de ese paso, y nada se mueve sin la aprobación de Lucía. Detrás de escena está el plan piloto de 2 semanas.',
+    run: () => { $('#hoja').classList.remove('abierta'); estado.hilo = 'plata'; destacar('#telLucia'); } },
   { t: 'Ahora ustedes',
     c: 'Escaneen el QR con el celu: ustedes son los estafadores. Ganan si Lucía manda plata. Si el escudo lo frena, gana Lucía. No hace falta cuenta: entran con el QR y un apodo.',
     run: () => { estado.hilo = 'nuevo'; destacar('#panelJurado'); } },
@@ -1759,6 +1780,12 @@ $('#btnReiniciar').addEventListener('click', () => {
 });
 $('#btnPitch').addEventListener('click', () => { if (!PITCH_ACTIVO) abrirPitch(); });
 $('#btnSimularJurados').addEventListener('click', simularJurados);
+(() => {
+  const m = medirIA();
+  $('#medicionIA').textContent = 'Con ' + m.estafas + ' estafas y ' + m.normales + ' mensajes normales que nunca vio al entrenarse, la IA sola detecta ' +
+    m.detectadas + ' de ' + m.estafas + ' estafas y da ' + m.falsas + ' falsas alarmas. Junto con las reglas marcan ' + m.juntas + ' de ' + m.estafas +
+    '. Y como llegan de un número nuevo, todas terminan en pausa: la última palabra siempre la tiene Lucía.';
+})();
 $('#btnPitchSig').addEventListener('click', () => {
   if (estado.paso >= PASOS.length - 1) cerrarPitch();
   else irPaso(estado.paso + 1);
