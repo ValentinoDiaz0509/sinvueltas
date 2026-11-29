@@ -24,10 +24,10 @@ const extraer = (nombre) => {
 const {
   evaluarEnvio, analizarMensaje, derivarSala, codigoSala, sanearCodigo, temaDeSala, leerEnvioNtfy, sumarEvento,
   nivelDeRiesgo, posicionRiesgo, ahorroEnvio, ahorroAnual, dividirCobro,
-  rankingDeJurados, tiempoDeEnvio, esEnvioNuevo, debeSacudir,
+  rankingDeJurados, tiempoDeEnvio, esEnvioNuevo, debeSacudir, medirIA, IA_PRUEBA, IA_EJEMPLOS,
 } = new Function(extraer('ENGINE') + extraer('SALA') +
   '\nreturn { evaluarEnvio, analizarMensaje, derivarSala, codigoSala, sanearCodigo, temaDeSala, leerEnvioNtfy, sumarEvento,' +
-  ' nivelDeRiesgo, posicionRiesgo, ahorroEnvio, ahorroAnual, dividirCobro, rankingDeJurados, tiempoDeEnvio, esEnvioNuevo, debeSacudir };')();
+  ' nivelDeRiesgo, posicionRiesgo, ahorroEnvio, ahorroAnual, dividirCobro, rankingDeJurados, tiempoDeEnvio, esEnvioNuevo, debeSacudir, medirIA, IA_PRUEBA, IA_EJEMPLOS };')();
 
 const S1 = 'Hola mami, cambié de número, es urgente: necesito USD 300 hoy para un trámite. Mandalo a esta cuenta y no llames que no tengo batería.';
 const S2 = 'Soy de soporte de tu billetera: tu cuenta se bloquea hoy. Pasame el código que te llegó por SMS para desbloquearla.';
@@ -170,6 +170,11 @@ ok('la IA atrapa una estafa que las reglas no ven', disfrazada.desglose.some((d)
 ok('la IA no marca un mensaje normal de Mamá', !evaluarEnvio({ monto: 100, contacto: mama, mensajes: [HOLA_MAMA, 'gracias hija ya cobre, te quiero'] }).desglose.some((d) => d.ia));
 ok('con Mamá y un chat normal el envío sigue sin fricción', evaluarEnvio({ monto: 200, contacto: mama, mensajes: [HOLA_MAMA, 'el domingo hacemos asado'] }).nivel === 'ok');
 ok('la lectura de la IA viaja con el resultado aunque no sume puntos', evaluarEnvio({ monto: 300, contacto: nuevo, mensajes: [S2] }).ia.prob > 0.5);
+{ const m = medirIA();
+  ok('la IA detecta al menos 9 de 12 estafas que nunca vio', m.detectadas >= 9, JSON.stringify(m));
+  ok('la IA no da falsas alarmas en los 12 mensajes normales de prueba', m.falsas === 0, JSON.stringify(m));
+  ok('ningún ejemplo de prueba está en el entrenamiento', !IA_PRUEBA.estafa.concat(IA_PRUEBA.normal).some((t) => IA_EJEMPLOS.estafa.concat(IA_EJEMPLOS.normal).includes(t))); }
+ok('la IA no pausa envíos a un contacto de confianza', !evaluarEnvio({ monto: 200, contacto: mama, mensajes: ['te mando un abrazo grande'] }).desglose.some((d) => d.ia));
 ok('si las reglas ya vieron algo, la IA no suma doble', !evaluarEnvio({ monto: 300, contacto: nuevo, mensajes: [S1] }).desglose.some((d) => d.ia));
 ok('Mamá cobra USD 150 y guarda USD 50 de un envío de USD 200',
   JSON.stringify(dividirCobro(200)) === JSON.stringify({ efectivo: 150, ahorro: 50 }));

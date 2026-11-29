@@ -186,9 +186,9 @@ const riesgos = (w) => [...w.document.querySelectorAll('#mensajes .riesgo b')].m
   ok('Mamá arranca con USD 0 ahorrados', txt(P, '#saldoMama') === 'Ahorro en USDT: USD 0 · rinde hasta 10% anual', txt(P, '#saldoMama'));
   $(P, '#btnConfirmar').click();
   await esperar(20);
-  const dividir = botonQue(P, '#cobros button', 'Retirar USD 150 y ahorrar USD 50 en USDT');
+  const dividir = botonQue(P, '#cobros button', 'Usar USD 150 y ahorrar USD 50 en USDT');
   ok('a Mamá le llegan USD 200 con la opción Tu primera vez', !!dividir && !!P.document.querySelector('#cobros .primera-vez'));
-  ok('el retiro en efectivo se llama Retirar todo en efectivo', !!botonQue(P, '#cobros button', 'Retirar todo en efectivo'));
+  ok('usar todo se llama Usar todo ahora', !!botonQue(P, '#cobros button', 'Usar todo ahora'));
   ok('el recibo muestra el ahorro anual frente al 5,8%',
     txt(P, '#mensajes').includes('12 envíos así al año') && txt(P, '#mensajes').includes('USD 139,20') &&
     txt(P, '#mensajes').includes('frente al 5,8% de referencia'), txt(P, '#mensajes').slice(-200));
@@ -238,8 +238,8 @@ const riesgos = (w) => [...w.document.querySelectorAll('#mensajes .riesgo b')].m
   // 9) Modo pitch: el guion entero corre y el pitch cita el brief
   ok('el pitch cita el subtítulo del brief', P.eval('PASOS[0].c').includes('también para quien nunca tuvo banco'));
   $(P, '#btnPitch').click();
-  for (let i = 0; i < 7; i++) { $(P, '#btnPitchSig').click(); await esperar(5); }
-  ok('el modo pitch recorre los 7 pasos y se cierra', !$(P, '#barraPitch').classList.contains('activa'));
+  for (let i = 0; i < P.eval('PASOS.length'); i++) { $(P, '#btnPitchSig').click(); await esperar(5); }
+  ok('el modo pitch recorre todos los pasos (' + P.eval('PASOS.length') + ') y se cierra', !$(P, '#barraPitch').classList.contains('activa'));
   ok('la sala sigue viva después del pitch', P.eval('SALA.cod') === cod);
 
   // 10) Ningún dispositivo lanzó errores

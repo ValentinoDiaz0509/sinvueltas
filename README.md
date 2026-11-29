@@ -29,7 +29,7 @@ SinVueltas responde a las dos últimas: el escudo explica antes de que salga la 
 ## Cómo verlo
 
 - **Una sola pantalla:** abrí el link de arriba o `index.html` en el navegador. No hace falta instalar nada.
-- **Modo pitch:** recorre el guion en 7 pasos sobre la misma pantalla.
+- **Modo pitch:** recorre el guion en 6 pasos sobre la misma pantalla: arranca por el envío (comisión 0, llega en segundos) y después muestra el escudo.
 - **Detrás de escena (Belo):** propuesta de integración, marcada como hipótesis.
 - **Sala en vivo con celulares:** ver la sección siguiente.
 
@@ -67,6 +67,10 @@ Si el Wi-Fi del evento falla, el presentador toca **Simular jurados (sin red)**:
 
 Además de las reglas, el escudo usa un clasificador Naive Bayes entrenado con ejemplos etiquetados de estafas y de mensajes normales. Corre en el navegador: los mensajes no salen a ningún servidor. Atrapa estafas escritas de otra forma, como «pasame los numeritos que te aparecieron», y suma 2 puntos solo cuando las reglas no vieron nada, para no contar doble. Cada alerta se explica en lenguaje simple y muestra la lectura de la IA (porcentaje y pistas), aunque las reglas ya hayan decidido.
 
+## Cuánto acierta la IA
+
+Se mide con 12 estafas y 12 mensajes normales que el modelo nunca vio al entrenarse (`IA_PRUEBA`, separados de `IA_EJEMPLOS`; un test verifica que no se mezclen). La IA sola detecta 9 de 12 estafas, con 0 falsas alarmas; junto con las reglas marcan 10 de 12. La IA solo suma puntos con contactos que no son de confianza, así nunca pausa un envío a Mamá. La demo calcula estos números en vivo, en Detrás de escena. Son pocos ejemplos: con los reportes reales de Belo el modelo se reentrenaría y se mediría en serio.
+
 ## Datos reales de Belo
 
 Consultados en modo solo lectura al conector oficial de Belo (28/11/2026): entre cuentas Belo la comisión es 0; a billeteras externas en USDT, USD 1 a 2 según la red; los dólares digitales rinden hasta 10% anual (incluye una promoción temporal).
@@ -101,7 +105,7 @@ La **barra de riesgo** va de 0 a 10 puntos: la zona verde es 0 puntos, la ámbar
 
 ## Mamá: «Tu primera vez» y el ahorro anual
 
-- Cuando Lucía le manda más de USD 50, Mamá recibe en USDT y puede **retirar todo en efectivo** o elegir **Tu primera vez**: retira USD 150 y ahorra USD 50 en USDT, que en Belo rinde hasta 10% anual. Lo guardado suma en su saldo de ahorro.
+- Cuando Lucía le manda más de USD 50, Mamá recibe en USDT y puede **usar todo ahora** o elegir **Tu primera vez**: usa USD 150 y ahorra USD 50 en USDT, que en Belo rinde hasta 10% anual. Lo guardado suma en su saldo de ahorro.
 - La explicación dice que quedan en dólares, no en pesos, y que los saca cuando quiera. No decimos que «no pierden valor»: los dólares digitales pueden tener riesgos (algunas stablecoins se apartan del dólar) y el prototipo no los simula.
 - En el recibo de Lucía, el ahorro anual es 12 veces el ahorro de ese envío: 12 × (5,8% − 0,9%) del monto. Supone envíos iguales: es una proyección, no un dato real.
 
@@ -157,3 +161,6 @@ Las cifras de fraude son de proveedores de seguridad. Se usan como contexto, no 
 ## Equipo
 
 Natus Vincere · Hackathon 30X Noviembre 2026
+
+
+Nota sobre Paraguay: Belo permite abrir cuentas desde Paraguay, pero no confirmamos que haya retiro en efectivo ahí, así que la demo no lo promete: dice que cómo se usa el saldo depende de lo que Belo tenga habilitado.
