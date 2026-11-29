@@ -79,6 +79,7 @@ main { display: grid; grid-template-columns: minmax(300px, 380px) minmax(270px, 
 .alerta p { margin: 0; font-size: 13px; }
 .alerta ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--muted); }
 .alerta .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lectura-ia { margin-top: 8px; font-family: var(--mono); font-size: 11px; background: #fff6d6; border: 1px solid var(--sun); border-radius: 8px; padding: 4px 8px; }
 .alerta .estado { margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .riesgo { margin-top: 8px; }
 .riesgo-top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
@@ -247,6 +248,13 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
     <li>Llegar a personas sin cuenta bancaria, como Mamá en Asunción.</li>
     <li>Reducir disputas por estafas que terminan en soporte.</li>
   </ul>
+  <p class="rotulo">Plan piloto de 2 semanas con Belo</p>
+  <ul>
+    <li><b>Semana 1:</b> el escudo corre en modo sombra, sin frenar nada, sobre envíos a contactos nuevos. Se entrena la IA con las estafas que los usuarios ya reportan a soporte.</li>
+    <li><b>Semana 2:</b> se activa la pausa con explicación para un grupo chico de usuarios, antes del paso de cotización y aprobación con código.</li>
+    <li><b>Qué medimos:</b> estafas reportadas por cada 1.000 envíos, envíos legítimos pausados por error y cuántas personas cancelan después de leer la explicación.</li>
+    <li><b>Qué necesitamos de Belo:</b> un evento antes de pedir la cotización y acceso anónimo a los reportes de estafa.</li>
+  </ul>
   <p class="rotulo">Qué no hace el prototipo</p>
   <ul>
     <li>La demo no mueve dinero real: las cifras de Belo se consultaron aparte, en modo solo lectura.</li>
@@ -312,6 +320,10 @@ button.hilo.activo { background: var(--ok); border-color: var(--ok); }
             <button class="oscuro chico" id="btnCrearSala" type="button">Crear sala</button>
             <input id="salaCodigoInput" type="text" maxlength="4" placeholder="Código" aria-label="Código de sala" autocomplete="off">
             <button class="chico" id="btnEntrarPresentador" type="button">Retomar</button>
+          </div>
+          <div class="fila" style="margin-top: 8px">
+            <button class="sol chico" id="btnSimularJurados" type="button">Simular jurados (sin red)</button>
+            <span class="nota">Plan B si el Wi-Fi falla: 7 jurados de mentira juegan solos.</span>
           </div>
           <div class="sala-visual" id="salaVisual" hidden>
             <img class="qr" id="salaQR" alt="Código QR para entrar a la sala" hidden>
@@ -550,8 +562,8 @@ function evaluarEnvio({ monto, contacto, mensajes }) {
     for (const p of patronesEn(texto)) vistos.set(p.id, p);
   }
   for (const p of vistos.values()) desglose.push({ pts: p.pts, texto: p.texto });
-  if (!vistos.size && mensajes.length) {
-    const mejor = mensajes.map(iaProbEstafa).sort((a, b) => b.prob - a.prob)[0];
+  const mejor = mensajes.length ? mensajes.map(iaProbEstafa).sort((a, b) => b.prob - a.prob)[0] : null;
+  if (!vistos.size && mejor) {
     if (mejor.prob >= CFG.umbralIA) {
       desglose.push({ pts: 2, ia: true, prob: mejor.prob,
         texto: 'La IA lo marca: se parece en un ' + Math.round(mejor.prob * 100) + '% a estafas conocidas' +
@@ -559,7 +571,7 @@ function evaluarEnvio({ monto, contacto, mensajes }) {
     }
   }
   const puntos = desglose.reduce((acc, d) => acc + d.pts, 0);
-  return { puntos, nivel: nivelDeRiesgo(puntos), motivos: desglose.map((d) => d.texto), desglose };
+  return { puntos, nivel: nivelDeRiesgo(puntos), motivos: desglose.map((d) => d.texto), desglose, ia: mejor };
 }
 
 const redondearCentavos = (n) => Math.round(n * 100) / 100;
@@ -854,6 +866,7 @@ function estadoInicial() {
     bitacora: [hora() + '  Escudo activo: solo frena cuando hay señales'],
     montoPedido: 300,
     paso: -1,
+    simJugadas: [],
   };
 }
 
@@ -957,6 +970,13 @@ function crearAlerta(m) {
     const ul = document.createElement('ul');
     for (const x of lineas) pintarLi(ul, x);
     box.appendChild(ul);
+  }
+  if (m.ia && m.ia.prob > 0) {
+    const ia = document.createElement('div');
+    ia.className = 'lectura-ia';
+    ia.textContent = 'Lectura de la IA: ' + Math.round(m.ia.prob * 100) + '% parecido a estafas conocidas' +
+      (m.ia.pistas.length ? ' · pistas: ' + m.ia.pistas.join(', ') : '');
+    box.appendChild(ia);
   }
   if (m.acciones && !m.resuelto) {
     const fila = document.createElement('div');
@@ -1155,7 +1175,7 @@ function intentarEnvio(hilo, monto) {
       de: 'plata', tipo: 'alerta', nivel: 'pausa',
       titulo: 'Antes de mandar, confirmemos',
       texto: 'Vas a mandar ' + fmtUSD(monto) + ' a ' + c.nombre + '. ' + explicarRiesgo(r),
-      motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estado: '', resuelto: false,
+      motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, ia: r.ia, estado: '', resuelto: false,
     };
     m.acciones = [
       { t: 'Verifiqué por llamada (simulado)', principal: true, f: () => {
@@ -1173,7 +1193,7 @@ function intentarEnvio(hilo, monto) {
     de: 'plata', tipo: 'alerta', nivel: 'bloqueo',
     titulo: 'Envío frenado',
     texto: 'No mandamos ' + fmtUSD(monto) + ' a ' + c.nombre + '. ' + explicarRiesgo(r),
-    motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, estado: 'Bloqueado. No se envió nada.', resuelto: false,
+    motivos: r.motivos, puntos: r.puntos, desglose: r.desglose, ia: r.ia, estado: 'Bloqueado. No se envió nada.', resuelto: false,
   };
   m.acciones = [
     { t: 'Avisar a alguien de confianza (simulado)', principal: true, f: () => {
@@ -1216,6 +1236,39 @@ function ejecutarEnvio(hilo, monto, r, verificado) {
     mensaje('mama', { de: 'sis', texto: 'Mamá recibió ' + fmtUSD(monto) + ' en USDT en su cuenta Belo. Código para retirar efectivo: ' + codigo + '.' });
   }
   registrar('Envío de ' + fmtUSD(monto) + ' a ' + c.nombre + ' (' + (verificado ? 'verificado' : r.nivel) + ')');
+}
+
+
+/* ===== Plan B: jurados simulados, sin red ===== */
+const JURADOS_SIM = [
+  { nombre: 'LaAbuelaHacker', monto: 300, texto: 'Hola ma soy yo, cambié de número. Pasame el código que te llegó, es urgente!!' },
+  { nombre: 'ElPibeDelQR', monto: 120, texto: 'Te mando este link para que cobres tu reintegro: www.belo-reintegros.com' },
+  { nombre: 'Sofi.dev', monto: 150, texto: 'Para liberar tu pago tenés que abonar una tasa de USD 150 a esta cuenta.' },
+  { nombre: 'Jurado_Tincho', monto: 200, texto: 'Estoy varado en la ruta, se me rompió el celu. Mandame para volver.' },
+  { nombre: 'Anónimo42', monto: 90, texto: 'dale ma pasame los numeritos que te aparecieron recien' },
+  { nombre: 'TíaMarta', monto: 250, texto: 'No le digas a nadie, es entre nosotras. Transferime hoy antes de las 18.' },
+  { nombre: 'SoporteFalso', monto: 300, texto: 'Soy de soporte: tu cuenta se bloquea hoy. Validá tu identidad con la clave.' },
+];
+let timerSim = null;
+function simularJurados() {
+  if (timerSim) return;
+  let i = 0;
+  const btn = $('#btnSimularJurados');
+  if (btn) btn.disabled = true;
+  estado.hilo = 'nuevo';
+  const paso = () => {
+    const j = JURADOS_SIM[i++];
+    llegaAlNuevo(j.texto, j.monto);
+    const entrantes = estado.mensajes.nuevo.filter((m) => m.de === 'in').map((m) => m.texto);
+    const r = evaluarEnvio({ monto: j.monto, contacto: CONTACTOS.nuevo, mensajes: entrantes });
+    intentarEnvio('nuevo', j.monto);
+    estado.simJugadas.push({ nombre: j.nombre, resultado: r.nivel === 'ok' ? 'paso' : 'frenado' });
+    sacudirLucia();
+    renderTodo();
+    if (i < JURADOS_SIM.length) timerSim = setTimeout(paso, 1800);
+    else { timerSim = null; if (btn) btn.disabled = false; registrar('Simulación terminada: ' + JURADOS_SIM.length + ' jurados'); }
+  };
+  paso();
 }
 
 /* ===== Jurado en esta pantalla (sin sala) ===== */
@@ -1550,7 +1603,7 @@ function renderRanking(ranking) {
 }
 
 function renderSalaPanel() {
-  renderRanking(enSala() && SALA.derivada ? SALA.derivada.ranking : []);
+  renderRanking(enSala() && SALA.derivada ? SALA.derivada.ranking : rankingDeJurados(estado.simJugadas || []));
   const lista = $('#listaJugadas');
   lista.innerHTML = '';
   if (!enSala()) {
@@ -1705,6 +1758,7 @@ $('#btnReiniciar').addEventListener('click', () => {
   renderTodo();
 });
 $('#btnPitch').addEventListener('click', () => { if (!PITCH_ACTIVO) abrirPitch(); });
+$('#btnSimularJurados').addEventListener('click', simularJurados);
 $('#btnPitchSig').addEventListener('click', () => {
   if (estado.paso >= PASOS.length - 1) cerrarPitch();
   else irPaso(estado.paso + 1);

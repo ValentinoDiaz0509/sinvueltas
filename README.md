@@ -51,6 +51,10 @@ La sala usa [ntfy.sh](https://ntfy.sh), un servicio público de mensajes. No hay
 - Por defecto, ntfy limita los pedidos por IP: una ráfaga de 60 y uno cada 5 segundos. Si muchos celulares comparten el mismo Wi-Fi, un envío puede demorarse o fallar, y la sala lo muestra.
 - Cada mensaje ocupa hasta 4.096 bytes. El texto se corta a 600 caracteres.
 
+## Plan B sin red
+
+Si el Wi-Fi del evento falla, el presentador toca **Simular jurados (sin red)**: siete jurados de mentira mandan estafas distintas cada casi dos segundos, el celu de Lucía se sacude y el ranking se llena, sin depender de ntfy.
+
 ## Antes del pitch
 
 1. Abrí el link en el celu del presentador, tocá **Crear sala** y dejá el QR visible.
@@ -61,7 +65,7 @@ La sala usa [ntfy.sh](https://ntfy.sh), un servicio público de mensajes. No hay
 
 ## IA del escudo
 
-Además de las reglas, el escudo usa un clasificador Naive Bayes entrenado con ejemplos etiquetados de estafas y de mensajes normales. Corre en el navegador: los mensajes no salen a ningún servidor. Atrapa estafas escritas de otra forma, como «pasame los numeritos que te aparecieron», y suma 2 puntos solo cuando las reglas no vieron nada, para no contar doble. Cada alerta se explica en lenguaje simple.
+Además de las reglas, el escudo usa un clasificador Naive Bayes entrenado con ejemplos etiquetados de estafas y de mensajes normales. Corre en el navegador: los mensajes no salen a ningún servidor. Atrapa estafas escritas de otra forma, como «pasame los numeritos que te aparecieron», y suma 2 puntos solo cuando las reglas no vieron nada, para no contar doble. Cada alerta se explica en lenguaje simple y muestra la lectura de la IA (porcentaje y pistas), aunque las reglas ya hayan decidido.
 
 ## Datos reales de Belo
 
